@@ -4,6 +4,8 @@ import { join, relative } from 'node:path'
 /** Everything the CLI touches outside itself, so commands can be tested with fakes. */
 export interface CliIO {
   readFile(path: string): string
+  /** Everything on standard input (`--input -`); hosts without it cannot read any. */
+  readStdin?(): string
   /** Replaces a file's content (`hindsight infer --write`); a host without it cannot write. */
   writeFile?(path: string, text: string): void
   /** A file's bytes (trace files); hosts without it cannot read traces. */
@@ -27,6 +29,7 @@ function walk(dir: string, extension: string, root: string, found: string[]): vo
 
 export const nodeIO: CliIO = {
   readFile: (path) => readFileSync(path, 'utf8'),
+  readStdin: () => readFileSync(0, 'utf8'),
   writeFile: (path, text) => writeFileSync(path, text, 'utf8'),
   readBytes: (path) => readFileSync(path),
   writeBytes: (path, bytes) => writeFileSync(path, bytes),

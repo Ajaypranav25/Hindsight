@@ -45,7 +45,11 @@ export function solve(
   loaded: Loaded,
   command: Extract<Command, { kind: 'solve' }>,
 ): ExitCode {
-  const recording = record(loaded.program, { maxSteps: command.maxSteps, seed: command.seed })
+  const recording = record(loaded.program, {
+    maxSteps: command.maxSteps,
+    seed: command.seed,
+    input: loaded.input,
+  })
   const { goal } = command
   let wanted: string
   let result
@@ -156,7 +160,7 @@ export function whyNotCommand(
     const text = sanitize(index.lineText(why.guardLine).replace(/\t/g, ' '))
     io.stdout(`${style.dim(`${String(why.guardLine).padStart(4)} |`)} ${text}\n`)
     io.stdout(
-      `${style.dim(`replay it: hindsight replay ${sanitize(loaded.file)} --at ${why.time}`)}\n`,
+      `${style.dim(`replay it: hindsight replay ${sanitize(loaded.file)}${sanitize(loaded.inputFlag ?? '')} --at ${why.time}`)}\n`,
     )
   }
   return 0
@@ -247,7 +251,11 @@ export function repair(
   loaded: Loaded,
   command: Extract<Command, { kind: 'repair' }>,
 ): ExitCode {
-  const recording = record(loaded.program, { maxSteps: command.maxSteps, seed: command.seed })
+  const recording = record(loaded.program, {
+    maxSteps: command.maxSteps,
+    seed: command.seed,
+    input: loaded.input,
+  })
   const result = searchRepairs(recording, { kind: 'crash' })
   if (result.problem !== null) {
     const hint =

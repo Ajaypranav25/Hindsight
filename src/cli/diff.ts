@@ -42,7 +42,8 @@ export function diffCommand(io: CliIO, command: DiffCommand): ExitCode {
   const style = makeStyle(io.color)
   const sides = loadSides(io, style, command)
   if (sides === null) return 2
-  const options = { maxSteps: command.maxSteps, seed: command.seed }
+  // Both runs read the same input, so any difference is the program's.
+  const options = { maxSteps: command.maxSteps, seed: command.seed, input: sides.a.input }
   const a = record(sides.a.program, options)
   const b = record(sides.b.program, options)
   const diff = diffRuns(a, b, { limit: command.limit })
@@ -58,7 +59,7 @@ export function diffCommand(io: CliIO, command: DiffCommand): ExitCode {
 }
 
 function loadSides(io: CliIO, style: Style, command: DiffCommand): Sides | null {
-  const a = load(io, style, command.fileA)
+  const a = load(io, style, command.fileA, command.input)
   if (a === null) return null
   if (command.set === null) {
     const b = load(io, style, command.fileB ?? '')

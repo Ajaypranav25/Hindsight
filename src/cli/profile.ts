@@ -36,7 +36,11 @@ export function profileCommand(
   loaded: Loaded,
   command: Extract<Command, { kind: 'profile' }>,
 ): ExitCode {
-  const recording = record(loaded.program, { maxSteps: command.maxSteps, seed: command.seed })
+  const recording = record(loaded.program, {
+    maxSteps: command.maxSteps,
+    seed: command.seed,
+    input: loaded.input,
+  })
   const result = profile(recording, { justMyCode: true, lines: command.lines })
   if (command.folded) {
     io.stdout(`${sanitize(foldedText(result.folded))}\n`)

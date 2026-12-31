@@ -243,6 +243,7 @@ npm run sight -- profile FILE --lines         # where did the run spend its step
 npm run sight -- infer FILE                   # requires/ensures clauses that held in every call
 npm run sight -- races examples/21-bank-race.sight   # try 20 random schedules, name the race
 npm run sight -- run FILE --schedule random --schedule-seed 3   # one interleaving, reproducibly
+npm run sight -- run FILE --input notes.txt   # what input() and input_lines() read (- for stdin)
 npm run sight -- mcp                          # the debugger as an MCP server for AI agents
 ```
 
