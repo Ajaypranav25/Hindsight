@@ -1306,7 +1306,8 @@ live beside it: `mcp-tools.ts` (one run), `mcp-query.ts`, `mcp-state.ts` (states
 `mcp-shared.ts` and the size guard in `mcp-guard.ts`. Results are JSON text. A
 problem with a call is a tool result with `isError`, never a protocol error; sources are limited
 to 200,000 characters and `max_steps` to 10,000,000. Tools that analyze a run take `trace_id` or
-`source` (recorded as a new trace, with `max_steps` and `seed`). Tool descriptions say what each
+`source` (recorded as a new trace, with `max_steps`, `seed` and `input`, the text the program reads,
+SPEC §10.2; a program compared with a trace reads what that trace read unless `input` is given). Tool descriptions say what each
 tool is for and when to use it, and the `initialize` instructions suggest an order. Programs with
 tasks (`mcp-races.ts`): `run_trace` takes `schedule` (`{"policy": "random", "seed", "quantum"}`
 or `{"policy": "round-robin"}`); outcomes of runs that left tasks unfinished carry

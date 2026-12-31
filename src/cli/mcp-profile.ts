@@ -7,6 +7,7 @@ import { profile } from '../core/index'
 import {
   booleanArg,
   clampedArg,
+  INPUT,
   type Json,
   MAX_STEPS,
   outcomeJson,
@@ -38,6 +39,7 @@ export function profileTool(context: ToolContext): Tool {
         source: SOURCE,
         max_steps: MAX_STEPS,
         seed: SEED,
+        input: INPUT,
         top: {
           type: 'integer',
           minimum: 1,

@@ -85,7 +85,7 @@ export function traceFileTools(context: ToolContext): Tool[] {
     {
       name: 'export_trace',
       description:
-        'Save a trace as a .sighttrace file, returned as base64 (a few KB: the program, seed, step limit, what-if edits, the chosen step and a fingerprint of the run; the run itself is recorded again on opening). Use it to attach a recorded execution to a bug report or hand it to a person, who opens it with hindsight replay or the studio.',
+        'Save a trace as a .sighttrace file, returned as base64 (a few KB: the program, the input it read, seed, step limit, what-if edits, the chosen step and a fingerprint of the run; the run itself is recorded again on opening). Use it to attach a recorded execution to a bug report or hand it to a person, who opens it with hindsight replay or the studio.',
       inputSchema: schema(
         {
           trace_id: TRACE_ID,

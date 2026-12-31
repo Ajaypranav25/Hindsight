@@ -8,6 +8,7 @@ import { callTree, type FunctionContracts, inferContracts, withContracts } from 
 import {
   booleanArg,
   clampedArg,
+  INPUT,
   type Json,
   MAX_STEPS,
   outcomeJson,
@@ -57,6 +58,7 @@ export function inferContractsTool(context: ToolContext): Tool {
         source: SOURCE,
         max_steps: MAX_STEPS,
         seed: SEED,
+        input: INPUT,
         function: { type: 'string', description: 'Only this function (by name)' },
         min_inputs: {
           type: 'integer',

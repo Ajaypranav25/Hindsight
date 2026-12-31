@@ -40,6 +40,7 @@ import {
   type Args,
   callJson,
   choiceArg,
+  INPUT,
   type Json,
   type JsonObject,
   MAX_STEPS,
@@ -158,6 +159,7 @@ export function findBugTool(context: ToolContext): Tool {
         source: SOURCE,
         max_steps: MAX_STEPS,
         seed: SEED,
+        input: INPUT,
         answers: {
           type: 'array',
           description: 'Every answer given so far, in any order',

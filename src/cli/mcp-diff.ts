@@ -21,6 +21,7 @@ import { originReason } from './diff'
 import {
   type Args,
   clampedArg,
+  INPUT,
   type Json,
   type JsonObject,
   jsonLiteral,
@@ -86,6 +87,7 @@ export function diffTool(context: ToolContext): Tool {
         },
         max_steps: MAX_STEPS,
         seed: SEED,
+        input: INPUT,
       },
       [],
     ),
@@ -106,7 +108,7 @@ function loadSides(context: ToolContext, args: Args): Sides {
     const { name, value } = setting(args.set)
     const input = withInput(a.source, name, value)
     if (!input.ok) throw new ToolError(input.error)
-    const recorded = context.recordSource(input.source, args)
+    const recorded = context.recordSource(input.source, args, a.recording)
     if (!recorded.ok) {
       throw new ToolError(
         `With ${name} = ${input.now} the program does not compile: ${JSON.stringify(recorded.failure)}`,
@@ -126,8 +128,10 @@ function loadSides(context: ToolContext, args: Args): Sides {
       'Give two runs: source_a and source_b, trace_a and trace_b, or source (or trace_id) with set',
     )
   }
-  const a = context.traceOrSource(args, 'trace_a', 'source_a')
-  const b = context.traceOrSource(args, 'trace_b', 'source_b')
+  // A program compared with a trace reads what the trace read, unless `input` says otherwise.
+  const given = args.trace_b === undefined ? undefined : context.trace(args, 'trace_b')
+  const a = context.traceOrSource(args, 'trace_a', 'source_a', given?.recording)
+  const b = given ?? context.traceOrSource(args, 'trace_b', 'source_b', a.recording)
   return { a, b, input: null }
 }
 
