@@ -77,12 +77,15 @@ export function createStudioStore(deps: StoreDeps, startup: Startup): StoreApi<S
       current: storage.read(STORAGE_KEYS.source),
       delivered: storage.read(STORAGE_KEYS.sourceDelivered) !== null,
       incoming: startup.sharedSource,
+      currentInput: storage.read(STORAGE_KEYS.input) ?? '',
+      incomingInput: startup.sharedInput,
     })
     // A shared program becomes the session's program, so a reload (after the link's fragment has
     // been removed) keeps it rather than reverting to the previously stored source; but not when
     // the program it replaces could not be kept.
     if (kept !== 'failed') {
       storage.write(STORAGE_KEYS.source, startup.sharedSource)
+      storage.write(STORAGE_KEYS.input, startup.sharedInput ?? '')
       storage.write(STORAGE_KEYS.sourceDelivered, 'true')
     }
   }
@@ -111,6 +114,12 @@ function dropFinishedInterview(store: StoreApi<StudioStore>): (state: StudioStor
     if (session.recording === state.whatIf?.parent) return
     store.setState({ bugFinder: { ...state.bugFinder, session: null } })
   }
+}
+
+/** A whole program: its text and the text it reads (SPEC §10.2). */
+interface ProgramText {
+  readonly source: string
+  readonly input: string
 }
 
 /** Where the editor's program came from, as far as keeping and saving it are concerned. */
@@ -170,10 +179,10 @@ class Controller {
       get,
       set: (patch) => set(patch),
       engine: deps.engine,
-      replace: (source) => {
+      replace: (source, input) => {
         // The trace's recording supersedes any run in flight, as a new run does.
         if (this.current) this.current.aborted = true
-        return this.replaceKeepingPrevious(source, KEPT_AFTER_TRACE_NOTICE, false)
+        return this.replaceKeepingPrevious({ source, input }, KEPT_AFTER_TRACE_NOTICE, false)
       },
       begin: (progress) => this.beginRecording(progress),
       finish: (token) => this.finishRecording(token),
@@ -188,6 +197,7 @@ class Controller {
   actions(): StudioActions {
     return {
       setSource: (source) => this.setSource(source),
+      setInput: (input) => this.setInput(input),
       loadExample: (id) => this.loadExample(id),
       run: () => this.run(),
       startup: () => this.startup(),
@@ -214,9 +224,10 @@ class Controller {
       clearNotice: () => this.set({ notice: null }),
       showNotice: (notice) => this.notify(notice),
       restorePreviousSource: () => this.restorePreviousSource(),
-      openSharedSource: (source, time) => this.openSharedSource(source, time),
-      openProgramFile: (source, name) => this.openDelivered(source, keptAfterFileNotice(name)),
-      newProgram: () => this.openDelivered('', KEPT_AFTER_NEW_NOTICE),
+      openSharedSource: (source, time, input) => this.openSharedSource(source, time, input),
+      openProgramFile: (source, name) =>
+        this.openDelivered({ source, input: '' }, keptAfterFileNotice(name)),
+      newProgram: () => this.openDelivered({ source: '', input: '' }, KEPT_AFTER_NEW_NOTICE),
       flushPersist: () => this.flushPersist(),
       openTraceFile: (bytes) => this.trace.open(bytes),
       forkWhatIf: (target, value, name) => this.whatIf.fork(target, value, name),
@@ -252,24 +263,43 @@ class Controller {
     this.delivered = false
     this.persistBlocked = false
     this.schedulePersist()
+    this.autoRunSoon(compile.ok)
+  }
+
+  /** Another input: the program stays as it is and is recorded again, like after an edit. */
+  private setInput(input: string): void {
+    if (input === this.get().input) return
+    this.leaveWhatIf()
+    // As for an edit: a moment link's step belongs to the linked run, and saving is the user's choice.
+    this.pendingTime = null
+    this.delivered = false
+    this.persistBlocked = false
+    this.set({ input })
+    this.schedulePersist()
+    this.autoRunSoon(this.get().compile?.ok === true)
+  }
+
+  /** Records the edited program after a pause in typing (when it compiles and auto-run is on). */
+  private autoRunSoon(compiles: boolean): void {
     this.cancelAutoRun()
-    if (compile.ok && this.get().settings.autoRun) {
-      this.penStrategy = 'keep'
-      this.autoRunTimer = this.deps.scheduler.setTimeout(() => {
-        this.autoRunTimer = null
-        void this.run()
-      }, AUTO_RUN_DELAY_MS)
-    }
+    if (!compiles || !this.get().settings.autoRun) return
+    this.penStrategy = 'keep'
+    this.autoRunTimer = this.deps.scheduler.setTimeout(() => {
+      this.autoRunTimer = null
+      void this.run()
+    }, AUTO_RUN_DELAY_MS)
   }
 
   private loadExample(id: string): void {
     const example = this.deps.examples.find((candidate) => candidate.id === id)
-    if (example) this.replaceKeepingPrevious(example.source, KEPT_AFTER_EXAMPLE_NOTICE, true)
+    if (!example) return
+    const { source, input = '' } = example
+    this.replaceKeepingPrevious({ source, input }, KEPT_AFTER_EXAMPLE_NOTICE, true)
   }
 
   /** A share link opened in a running studio; it runs only when auto-run is on. */
-  private openSharedSource(source: string, time?: number | null): void {
-    this.openDelivered(source, KEPT_AFTER_LINK_NOTICE)
+  private openSharedSource(source: string, time?: number | null, input = ''): void {
+    this.openDelivered({ source, input }, KEPT_AFTER_LINK_NOTICE)
     // Set after the replacement (which clears it); a run started there reads it when it lands.
     this.pendingTime = time ?? null
   }
@@ -278,8 +308,8 @@ class Controller {
    * A program the user asked for (a link, a file, a new empty program) replaces the editor's,
    * keeping the user's own; like a link, it runs only when auto-run is on.
    */
-  private openDelivered(source: string, notice: Notice): void {
-    this.replaceKeepingPrevious(source, notice, this.get().settings.autoRun)
+  private openDelivered(program: ProgramText, notice: Notice): void {
+    this.replaceKeepingPrevious(program, notice, this.get().settings.autoRun)
   }
 
   /**
@@ -287,40 +317,53 @@ class Controller {
    * `notice`. When the copy cannot be stored, the new program is shown but not saved over it.
    * Returns whether the user's program was kept.
    */
-  private replaceKeepingPrevious(source: string, notice: Notice, run: boolean): boolean {
-    const current = this.get().source
+  private replaceKeepingPrevious(program: ProgramText, notice: Notice, run: boolean): boolean {
+    const { source: current, input: currentInput } = this.get()
     const result = keepPreviousSource(this.deps.storage, this.deps.examples, {
       current,
       delivered: this.delivered,
-      incoming: source,
+      incoming: program.source,
+      currentInput,
+      incomingInput: program.input,
     })
     if (result === 'failed') this.persistBlocked = true
-    this.replaceProgram(source, { delivered: true, run })
+    this.replaceProgram(program, { delivered: true, run })
     if (result !== 'kept') return false
-    this.set({ previousSource: current })
+    this.set({ previousSource: current, previousInput: currentInput })
     this.notify(notice)
     return true
   }
 
   private restorePreviousSource(): void {
-    const { previousSource, source } = this.get()
+    const { previousSource, previousInput, source, input } = this.get()
     if (previousSource === null) return
     const result = keepPreviousSource(this.deps.storage, this.deps.examples, {
       current: source,
       delivered: this.delivered,
       incoming: previousSource,
+      currentInput: input,
+      incomingInput: previousInput,
     })
-    if (result !== 'kept') this.deps.storage.remove(STORAGE_KEYS.previousSource)
+    if (result !== 'kept') {
+      this.deps.storage.remove(STORAGE_KEYS.previousSource)
+      this.deps.storage.remove(STORAGE_KEYS.previousInput)
+    }
     // The kept program is the user's own work, so it is not delivered text.
-    this.replaceProgram(previousSource, { delivered: false, run: true })
-    this.set({ previousSource: result === 'kept' ? source : null, notice: null })
+    const program = { source: previousSource, input: previousInput }
+    this.replaceProgram(program, { delivered: false, run: true })
+    this.set({
+      previousSource: result === 'kept' ? source : null,
+      previousInput: result === 'kept' ? input : '',
+      notice: null,
+    })
   }
 
   /**
    * Puts a whole new program in the editor (example, link, file, trace, new or restore) and saves
    * it; then records it, or (when `run` is false) only compiles it.
    */
-  private replaceProgram(source: string, how: { delivered: boolean; run: boolean }): void {
+  private replaceProgram(program: ProgramText, how: { delivered: boolean; run: boolean }): void {
+    const { source, input } = program
     this.leaveWhatIf()
     this.pendingTime = null
     this.stopPlay()
@@ -328,6 +371,7 @@ class Controller {
     this.delivered = how.delivered
     this.set({
       source,
+      input,
       programLoads: this.get().programLoads + 1,
       exampleId: this.deps.examples.find((example) => example.source === source)?.id ?? null,
       breakpoints: new Set(),
@@ -367,7 +411,7 @@ class Controller {
   private async run(): Promise<void> {
     this.leaveWhatIf()
     this.cancelAutoRun()
-    const { source, settings, notice } = this.get()
+    const { source, input, settings, notice } = this.get()
     const compile = this.deps.engine.compile(source)
     if (!compile.ok) {
       this.set({ compile, status: { kind: 'compile-error', diagnostics: compile.diagnostics } })
@@ -384,6 +428,7 @@ class Controller {
     const recording = await this.deps.engine.recordAsync(compile.program, {
       maxSteps: settings.maxSteps,
       schedule: scheduleOptions(settings.schedule),
+      input,
       signal: token,
       onProgress: (progress) => this.reportProgress(token, progress),
     })
@@ -401,6 +446,7 @@ class Controller {
     this.set({
       recording,
       recordedSource: source,
+      recordedInput: input,
       status: this.completedStatus(),
       time: placed.time,
       selectedFrameUid: null,
@@ -541,6 +587,7 @@ class Controller {
     if (this.persistBlocked) return
     const { storage } = this.deps
     storage.write(STORAGE_KEYS.source, this.get().source)
+    storage.write(STORAGE_KEYS.input, this.get().input)
     if (this.delivered) storage.write(STORAGE_KEYS.sourceDelivered, 'true')
     else storage.remove(STORAGE_KEYS.sourceDelivered)
   }

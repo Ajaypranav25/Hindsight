@@ -1734,13 +1734,15 @@ tabbed panels); the page may scroll vertically, never horizontally.
   source, uncompressed; programs over 60,000 characters are not linked) with the pen's step
   (`&t=`), making a moment link: opening it records the program and puts the pen at that step, so a
   bug report opens on the bug. A link replays the real run, so during a what-if its step is at most
-  the first edit's, where both futures are still the same. Inside the desktop app the button copies
+  the first edit's, where both futures are still the same. A program's input (SPEC §10.2) follows as
+  `&in=`, encoded like the program and counted with it. Inside the desktop app the button copies
   a `hindsight://` link instead (§13; up to 30,000 characters, past which it suggests saving the
   program as a file), and the single-file build (§11.6) copies the source text. Opening such a link loads
   that program, stores it as the current source and removes the fragment (`history.replaceState`),
   so the link is used once and later edits survive a reload; a link pasted into an open studio
   loads on `hashchange` like an example (it runs only when auto-run is on). The current source and
-  settings persist in `localStorage` (every access wrapped in try/catch).
+  settings persist in `localStorage` (every access wrapped in try/catch), with the program's input
+  beside it (`hindsight:input`).
 - **Trace files**: the Share group's second button opens a menu with "Download trace" (the run on
   display as a `.sighttrace` file, §7.15, named after the program's `// title:` header, else
   `program.sighttrace`, with its what-if edits and the pen) and "Open trace…" (a file input); a
@@ -1752,7 +1754,7 @@ tabbed panels); the page may scroll vertically, never horizontally.
   error-tone notice, and a damaged file leaves the program untouched (`state/trace.ts`,
   `lib/trace-download.ts`, `chrome/TraceMenu.tsx`, `editor/trace-drop.ts`).
 - **Previous program**: only one program is stored, so before a share link, an example, a trace or
-  (in the desktop app) a program file or File > New replaces a program the user wrote, that program is kept as `hindsight:previous-source`. Text that arrived
+  (in the desktop app) a program file or File > New replaces a program the user wrote, that program is kept as `hindsight:previous-source` (its input as `hindsight:previous-input`). Text that arrived
   with a link or an example and has not been edited is not the user's (`hindsight:source-delivered`
   marks it across reloads), so it is never kept: a page that opens two links in a row cannot push
   the user's program out. The copy is read back; if storage refused it, the new program is shown but
@@ -1843,8 +1845,9 @@ callback.
 - **Runs as data**: a `Recording` cannot cross a thread boundary, so a request carries a
   `RunDescription` instead: `{source, seed, schedule?, maxSteps, edits, length, outcome}`, where
   `edits` is the what-if chain the recording was forked with (`Recording.whatIf.edits`) and
-  `schedule` the task schedule it ran under (absent for round-robin). The worker compiles and
-  records the program again (`record` with the same seed, schedule and step limit) and repeats each fork
+  `schedule` the task schedule it ran under (absent for round-robin), `input` the text it read
+  (absent for none). The worker compiles and
+  records the program again (`record` with the same seed, schedule, input and step limit) and repeats each fork
   request in time order; recording is deterministic, so this is the same run step for step, which
   it checks against `length` and `outcome`. A run the user stopped (`aborted`) cannot be described
   and runs on the main thread. The worker keeps the last run it recorded, so several analyses of

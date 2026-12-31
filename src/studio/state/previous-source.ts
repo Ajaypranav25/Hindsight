@@ -51,10 +51,14 @@ export interface Replacement {
   readonly delivered: boolean
   /** The program replacing it. */
   readonly incoming: string
+  /** The texts the two programs read (SPEC §10.2); '' when absent. */
+  readonly currentInput?: string
+  readonly incomingInput?: string
 }
 
 /**
- * Stores the program about to be replaced as the previous program when it is work the user wrote.
+ * Stores the program about to be replaced, with its input, as the previous program when it is work
+ * the user wrote.
  * The copy is read back, since browser storage can refuse writes (a full quota) without throwing.
  */
 export function keepPreviousSource(
@@ -62,9 +66,15 @@ export function keepPreviousSource(
   examples: readonly Example[],
   replacement: Replacement,
 ): KeepResult {
-  const { current, delivered, incoming } = replacement
-  if (current === null || delivered || current === incoming || !isOwnProgram(current, examples))
+  const { current, delivered, incoming, currentInput = '', incomingInput = '' } = replacement
+  if (current === null || delivered || !isOwnProgram(current, examples)) return 'not-needed'
+  if (current === incoming && (currentInput === '' || currentInput === incomingInput))
     return 'not-needed'
   storage.write(STORAGE_KEYS.previousSource, current)
-  return storage.read(STORAGE_KEYS.previousSource) === current ? 'kept' : 'failed'
+  if (currentInput === '') storage.remove(STORAGE_KEYS.previousInput)
+  else storage.write(STORAGE_KEYS.previousInput, currentInput)
+  const kept =
+    storage.read(STORAGE_KEYS.previousSource) === current &&
+    (storage.read(STORAGE_KEYS.previousInput) ?? '') === currentInput
+  return kept ? 'kept' : 'failed'
 }

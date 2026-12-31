@@ -57,8 +57,11 @@ export const ACTION_NOTICE_DURATION_MS = 15_000
 
 export const STORAGE_KEYS = {
   source: 'hindsight:source',
+  /** The text the stored program reads (SPEC §10.2). */
+  input: 'hindsight:input',
   /** The user's own program, kept when a share link or an example replaced it. */
   previousSource: 'hindsight:previous-source',
+  previousInput: 'hindsight:previous-input',
   /** Present while the stored program arrived with a link or an example and was not edited. */
   sourceDelivered: 'hindsight:source-delivered',
   settings: 'hindsight:settings',

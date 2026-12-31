@@ -7,7 +7,14 @@ import type { StudioState } from '../state/types'
 /** The parts of studio state the status line reads. */
 export type StatusInputs = Pick<
   StudioState,
-  'status' | 'recording' | 'source' | 'recordedSource' | 'settings' | 'compile'
+  | 'status'
+  | 'recording'
+  | 'source'
+  | 'recordedSource'
+  | 'input'
+  | 'recordedInput'
+  | 'settings'
+  | 'compile'
 >
 
 export type StatusTone = 'idle' | 'busy' | 'ok' | 'error' | 'warn'
@@ -113,9 +120,11 @@ export function statusLine(state: StatusInputs): StatusLine {
  * about to replace it. Null when the recording is current.
  */
 export function staleBadge(state: StatusInputs, runLabel: string): string | null {
-  const stale = state.recording !== null && state.recordedSource !== state.source
+  const codeChanged = state.recordedSource !== state.source
+  const inputChanged = state.recordedInput !== state.input
+  const stale = state.recording !== null && (codeChanged || inputChanged)
   if (!stale || state.status.kind === 'recording') return null
   if (state.status.kind === 'compile-error') return 'Showing the last run that compiled'
   const autoRunPending = state.settings.autoRun && state.compile?.ok === true
-  return autoRunPending ? null : `Code changed · ${runLabel} to re-run`
+  return autoRunPending ? null : `${codeChanged ? 'Code' : 'Input'} changed · ${runLabel} to re-run`
 }

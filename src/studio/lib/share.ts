@@ -6,8 +6,9 @@ import { normalizeLineEndings } from './line-endings'
 
 const PREFIX = 'src='
 const TIME_PREFIX = 't='
+const INPUT_PREFIX = 'in='
 
-/** Programs larger than this are not put in links (browsers truncate very long URLs). */
+/** Programs (with their input) larger than this are not put in links (browsers truncate very long URLs). */
 export const MAX_SHARED_SOURCE_LENGTH = 60_000
 
 export function encodeSource(source: string): string {
@@ -33,21 +34,24 @@ export function decodeSource(encoded: string): string | null {
 
 /**
  * The fragment for a share link (including `#`), or null when the program is too large. With
- * `time`, it is a moment link: `#src=...&t=3500` opens with the pen at that step.
+ * `time`, it is a moment link: `#src=...&t=3500` opens with the pen at that step. A program's input
+ * (SPEC §10.2) travels as `&in=...`, encoded like the program; it counts towards the size.
  */
-export function shareFragment(source: string, time?: number | null): string | null {
-  if (source.length > MAX_SHARED_SOURCE_LENGTH) return null
+export function shareFragment(source: string, time?: number | null, input = ''): string | null {
+  if (source.length + input.length > MAX_SHARED_SOURCE_LENGTH) return null
   const moment = time === undefined || time === null ? '' : `&${TIME_PREFIX}${Math.floor(time)}`
-  return `#${PREFIX}${encodeSource(source)}${moment}`
+  const read = input === '' ? '' : `&${INPUT_PREFIX}${encodeSource(input)}`
+  return `#${PREFIX}${encodeSource(source)}${moment}${read}`
 }
 
-/** A program from a link and, for a moment link, the pen's step. */
+/** A program from a link, its input if the link has one and, for a moment link, the pen's step. */
 export interface SharedMoment {
   readonly source: string
   readonly time: number | null
+  readonly input?: string
 }
 
-/** The program (and moment) carried by a location fragment (`#src=...[&t=N]`), or null. */
+/** The program (and moment) carried by a location fragment (`#src=...[&t=N][&in=...]`), or null. */
 export function momentFromFragment(fragment: string): SharedMoment | null {
   const body = fragment.startsWith('#') ? fragment.slice(1) : fragment
   if (!body.startsWith(PREFIX)) return null
@@ -55,10 +59,13 @@ export function momentFromFragment(fragment: string): SharedMoment | null {
   const source = decodeSource(encoded)
   if (source === null) return null
   const time = params.find((param) => /^t=\d{1,15}$/.test(param))
+  const encodedInput = params.find((param) => param.startsWith(INPUT_PREFIX))
+  const input = encodedInput && decodeSource(encodedInput.slice(INPUT_PREFIX.length))
   // The editor keeps LF line breaks; a link made from a CRLF file (VS Code on Windows) must match.
   return {
     source: normalizeLineEndings(source),
     time: time === undefined ? null : Number(time.slice(TIME_PREFIX.length)),
+    ...(input ? { input } : {}),
   }
 }
 
@@ -101,11 +108,11 @@ export function takeSharedSource(host: ShareHost): string | null {
 /** Calls `load` with each program pasted into the address bar as a share link; returns a stop. */
 export function watchSharedLinks(
   host: ShareHost,
-  load: (source: string, time: number | null) => void,
+  load: (source: string, time: number | null, input: string) => void,
 ): () => void {
   const listener = () => {
     const moment = takeSharedMoment(host)
-    if (moment !== null) load(moment.source, moment.time)
+    if (moment !== null) load(moment.source, moment.time, moment.input ?? '')
   }
   host.addEventListener?.('hashchange', listener)
   return () => host.removeEventListener?.('hashchange', listener)

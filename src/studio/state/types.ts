@@ -66,6 +66,8 @@ export interface OriginMark {
 
 export interface StudioState {
   readonly source: string
+  /** The text the program reads with `input()` and `input_lines()` (SPEC §10.2); '' for none. */
+  readonly input: string
   /**
    * Counts the whole programs put in the editor (an example, a link, a file, a trace, Restore,
    * New); edits never change it, so it tells a replaced program from an edited one.
@@ -79,6 +81,8 @@ export interface StudioState {
   readonly recording: Recording | null
   /** The source `recording` was made from. */
   readonly recordedSource: string | null
+  /** The input `recording` was made with. */
+  readonly recordedInput: string
   readonly status: RunStatus
   /** The pen: an integer in [0, recording.length]. 0 when there is no recording. */
   readonly time: number
@@ -100,6 +104,8 @@ export interface StudioState {
   readonly originMark: OriginMark | null
   /** The user's own program, kept when a share link or an example replaced it (else null). */
   readonly previousSource: string | null
+  /** The input of `previousSource`. */
+  readonly previousInput: string
   /** Set while `recording` is a what-if fork of the real run (ARCHITECTURE §7.5). */
   readonly whatIf: WhatIfState | null
   /** The bug finder's interview (ARCHITECTURE §7.6) and requests to reveal its panel. */
@@ -142,6 +148,8 @@ export interface WhatIfState {
 export interface StudioActions {
   /** Replaces the editor text; recompiles now and schedules an auto-run. */
   setSource(source: string): void
+  /** Replaces the text the program reads and schedules an auto-run. */
+  setInput(input: string): void
   loadExample(id: string): void
   /** Compiles and records the current source now (aborting any recording in progress). */
   run(): Promise<void>
@@ -185,9 +193,9 @@ export interface StudioActions {
   restorePreviousSource(): void
   /**
    * Opens a share link's program in a running studio, keeping the program it replaces; a moment
-   * link's `time` places the pen once it has been recorded.
+   * link's `time` places the pen once it has been recorded, and `input` is the text it reads.
    */
-  openSharedSource(source: string, time?: number | null): void
+  openSharedSource(source: string, time?: number | null, input?: string): void
   /**
    * Opens a program file the desktop app read (`name` is its file name), keeping the program it
    * replaces as a link does; it runs only when auto-run is on.
@@ -284,6 +292,8 @@ export interface Example {
   /** The outcome the example is written to have. */
   readonly outcome: 'finished' | 'error'
   readonly pen: PenPosition
+  /** The text the program reads (`// input:` lines), when it has some. */
+  readonly input?: string
 }
 
 /** Key-value persistence that may be unavailable (private windows, sandboxed previews). */

@@ -8,6 +8,7 @@ import {
   DEFAULT_SEED,
   record,
   type Recording,
+  runInput,
   type ScheduleOptions,
 } from '../../core/index'
 import type { RunDescription } from './protocol'
@@ -64,16 +65,18 @@ function describe(recording: Recording): RunDescription | null {
   const fallback =
     outcome.kind === 'step-limit' ? outcome.maxSteps : Math.max(length + 1, lastEdit + 1)
   const maxSteps = typeof made?.maxSteps === 'number' ? made.maxSteps : fallback
-  const description: RunDescription = {
+  const schedule = made?.taskSchedule
+  const input = runInput(recording)
+  return {
     source: recording.program.source,
     seed,
+    ...(schedule === undefined ? {} : { schedule }),
+    ...(input === '' ? {} : { input }),
     maxSteps,
     edits,
     length,
     outcome: outcome.kind,
   }
-  const schedule = made?.taskSchedule
-  return schedule === undefined ? description : { ...description, schedule }
 }
 
 /** A string that is equal for equal descriptions (cached per description). */
@@ -98,6 +101,7 @@ export function recreateRun(run: RunDescription): Recreated {
     maxSteps: run.maxSteps,
     seed: run.seed,
     schedule: run.schedule,
+    input: run.input,
   })
   for (const { time, edit } of run.edits) {
     const fork = recording.fork(time, edit, { maxSteps: run.maxSteps })

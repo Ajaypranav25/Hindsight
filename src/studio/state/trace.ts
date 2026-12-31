@@ -20,8 +20,8 @@ import type { Notice, StudioState, WhatIfEditLabel, WhatIfState } from './types'
 
 /** What the flow needs from the store's controller. */
 export interface TraceHost extends Omit<WhatIfHost, 'cancel'> {
-  /** Shows `source` in the editor without running it; true when the user's program was kept. */
-  replace(source: string): boolean
+  /** Shows `source` and its input without running it; true when the user's program was kept. */
+  replace(source: string, input: string): boolean
 }
 
 /** Shown while a trace opens, when the program it replaces was kept. */
@@ -82,7 +82,8 @@ export class TraceFlow {
     if (!decoded.ok)
       return this.host.notify({ text: `Could not open the trace: ${decoded.error}`, tone: 'error' })
     const { bundle } = decoded
-    const kept = this.host.replace(bundle.source)
+    const input = bundle.input ?? ''
+    const kept = this.host.replace(bundle.source, input)
     const token: WhatIfToken = this.host.begin(0)
     if (this.host.get().compile?.ok !== false)
       this.host.set({ status: { kind: 'recording', progress: 0 } })
@@ -100,6 +101,7 @@ export class TraceFlow {
     const patch: Partial<StudioState> = {
       recording: replay.recording,
       recordedSource: bundle.source,
+      recordedInput: input,
       status: this.host.completedStatus(),
       time: replay.time,
       selectedFrameUid: null,

@@ -12,11 +12,13 @@ import { createThemeSwitch } from './theme'
 function state(patch: Partial<StudioState> = {}): StudioState {
   return {
     source: 'print(1)\n',
+    input: '',
     programLoads: 0,
     exampleId: null,
     compile: null,
     recording: null,
     recordedSource: null,
+    recordedInput: '',
     status: { kind: 'idle' },
     time: 0,
     selectedFrameUid: null,
@@ -28,6 +30,7 @@ function state(patch: Partial<StudioState> = {}): StudioState {
     notice: null,
     originMark: null,
     previousSource: null,
+    previousInput: '',
     whatIf: null,
     bugFinder: INITIAL_BUG_FINDER,
     lab: INITIAL_LAB,
@@ -118,6 +121,8 @@ describe('staleBadge', () => {
   test('asks for a re-run when auto-run is off', () => {
     const off = { ...edited, settings: { ...DEFAULT_SETTINGS, autoRun: false } }
     expect(staleBadge(off, 'Ctrl+Enter')).toBe('Code changed · Ctrl+Enter to re-run')
+    const input = { ...base, input: 'new\n', settings: off.settings }
+    expect(staleBadge(input, 'Ctrl+Enter')).toBe('Input changed · Ctrl+Enter to re-run')
   })
 
   test('explains the old run is shown while the code does not compile', () => {
