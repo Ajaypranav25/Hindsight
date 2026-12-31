@@ -14,10 +14,14 @@ import { useStudio, useStudioActions } from '../state/context'
 import { type LineActions, OutputLine } from './ConsoleLine'
 import { type Wish, WishResults } from './MakeItSo'
 import { consoleWindow } from './panel-logic'
+import { ProgramInput } from './ProgramInput'
 import { RepairPreviews } from './RepairPreviews'
 import './panels.css'
 
-/** Program output at the pen: printed lines, future lines ghosted, and how the run ended. */
+/**
+ * The program's input, then its output at the pen: printed lines, future lines ghosted, and how the
+ * run ended.
+ */
 export function Console() {
   const recording = useStudio((s) => s.recording)
   const compile = useStudio((s) => s.compile)
@@ -25,6 +29,7 @@ export function Console() {
   const diagnostics = compile && !compile.ok ? compile.diagnostics : null
   return (
     <div className="pn-console">
+      <ProgramInput />
       {diagnostics && <CompileErrors diagnostics={diagnostics} source={source} />}
       {recording ? (
         <Output recording={recording} />

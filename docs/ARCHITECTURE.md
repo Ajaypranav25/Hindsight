@@ -1582,6 +1582,12 @@ tabbed panels); the page may scroll vertically, never horizontally.
   that left tasks unfinished says which and what they wait for. Hovering or focusing a line shows its tools, "What led to this?" and "Make this print…",
   over the line's right end; on phones and touch screens they sit under the line at the pen (a tap
   moves the pen there) or under a focused line.
+- **Input** (`panels/ProgramInput.tsx`): the text the program reads with `input()` and
+  `input_lines()` (SPEC §10.2) stands in a box at the top of the console, typed there or taken from
+  a UTF-8 text file (the button, or a drop on the box; at most 1,000,000 characters, as in a trace
+  file). It shows when `readsInput` finds either builtin in the program's bytecode, or when there is
+  an input the program does not read, and says so then; it folds away. An edit of the box records
+  the program again like an edit of the program.
 - **Console line menu**: a right-click, the ContextMenu key or Shift+F10 on a console line opens a
   small menu (`chrome/ContextMenu.tsx`, a WAI-ARIA `menu` in a portal, placed inside the viewport):
   Make this print…, What led to this?, Go to this moment, Copy line. Focus moves to the first item;
@@ -1809,7 +1815,7 @@ src/studio/
   timeline/  StripChart.tsx · Transport.tsx · TapeCounter.tsx · QueryBar.tsx · QueryExamples.tsx ·
              query-examples.ts · SweepBanner.tsx · chart-lab.ts
   panels/    CallStack.tsx · Variables.tsx · ValueTree.tsx · HeapGraph.tsx · Console.tsx ·
-             ConsoleLine.tsx · MakeItSo.tsx · RepairPreviews.tsx · History.tsx
+             ConsoleLine.tsx · ProgramInput.tsx · MakeItSo.tsx · RepairPreviews.tsx · History.tsx
   chrome/    Header.tsx · ExamplePicker.tsx · Settings.tsx · HelpDialog.tsx · Status.tsx ·
              ContextMenu.tsx · Share.tsx
   desktop/   bridge.ts (the contract with the desktop app; hindsight:// links) · connect.ts (§13)

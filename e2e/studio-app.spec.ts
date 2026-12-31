@@ -138,3 +138,30 @@ test('Settings switches between light and dark themes', async ({ studio: page })
   await settings.getByRole('radio', { name: 'System' }).check()
   await expect(html).not.toHaveAttribute('data-theme', /.+/)
 })
+
+test('the input box feeds the program, from the keyboard and from a file', async ({
+  studio: page,
+}) => {
+  // Arrange: a program that reads nothing has no box.
+  const box = page.getByRole('textbox', { name: 'Text the program reads' })
+  await expect(box).toHaveCount(0)
+
+  // Act
+  await replaceProgram(page, 'for line in input_lines() { print("got {line}") }\n')
+
+  // Assert: the box appears, and what is typed there is recorded.
+  await expect(box).toBeVisible()
+  await box.fill('one\ntwo')
+  await expect(outputLines(page)).toHaveCount(2)
+  await expect(outputLines(page).last()).toContainText('got two')
+
+  // Act, Assert: a file replaces it.
+  await page.getByTestId('program-input-file').setInputFiles({
+    name: 'names.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('ada\ngrace\nlinus\n'),
+  })
+  await expect(box).toHaveValue('ada\ngrace\nlinus\n')
+  await expect(outputLines(page)).toHaveCount(3)
+  await expect(outputLines(page).first()).toContainText('got ada')
+})

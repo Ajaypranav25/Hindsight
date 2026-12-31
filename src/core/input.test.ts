@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import {
   compile,
   type Program,
+  readsInput,
   record,
   recordAsync,
   type Recording,
@@ -133,5 +134,18 @@ describe('runs with an input', () => {
     const recording = recorded('let name = input()\nprint(name)\n', { input: 'Ada' })
     const origin = recording.origin({ kind: 'global', name: 'name' }, recording.length)
     expect(origin).toMatchObject({ kind: 'declare', value: 'Ada' })
+  })
+})
+
+describe('readsInput', () => {
+  test.each([
+    ['print(input())', true],
+    ['fn f() { |x| [x, input_lines()] }', true],
+    ['let read = input', true],
+    ['print("input()") // input()', false],
+    ['fn input() { 1 }\nprint(input())', false],
+    ['fn f(input) { input }\nprint(f(1))', false],
+  ])('%s: %s', (source, expected) => {
+    expect(readsInput(program(source))).toBe(expected)
   })
 })
