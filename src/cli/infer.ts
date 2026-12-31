@@ -27,7 +27,11 @@ export function inferCommand(
   loaded: Loaded,
   command: InferCommand,
 ): ExitCode {
-  const recording = record(loaded.program, { maxSteps: command.maxSteps, seed: command.seed })
+  const recording = record(loaded.program, {
+    maxSteps: command.maxSteps,
+    seed: command.seed,
+    input: loaded.input,
+  })
   const result = inferContracts(recording, callTree(recording), {
     fn: command.fn ?? undefined,
     seed: command.seed,

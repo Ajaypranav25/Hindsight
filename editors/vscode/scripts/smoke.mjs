@@ -163,6 +163,22 @@ assert.deepEqual(observed.output.slice(mark), [
 assert.match(observed.output.at(-1), /finished normally/)
 step('a newer run aborts the stale one')
 
+// The input file setting: read beside the program, sent along to the studio, read again when saved.
+const reader = new FakeDocument('/work/reader.sight', 'print(input())\n')
+vscode.window.activeTextEditor = new FakeEditor(reader)
+vscode.workspace.textDocuments = [reader]
+observed.settings.set('inputFile', 'data.txt')
+await run('hindsight.runFile')
+assert.match(observed.output.at(-4), /cannot read hindsight\.inputFile \(\/work\/data\.txt\)/)
+assert.equal(observed.output.at(-2), 'nil')
+observed.files.set('/work/data.txt', 'first\n')
+fire('save', new FakeDocument('/work/data.txt', 'first\n', 'plaintext'))
+await run('hindsight.openInStudio')
+assert.equal(observed.opened.at(-1).split('&in=')[1], Buffer.from('first\n').toString('base64url'))
+observed.settings.delete('inputFile')
+vscode.workspace.textDocuments = []
+step('the input file setting')
+
 // Closing a document drops its problems; commands need a .sight editor.
 fire('close', shop)
 assert.equal(observed.diagnostics.has(shop.uri.toString()), false)

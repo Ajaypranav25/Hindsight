@@ -1,0 +1,19 @@
+// title: Reading input
+// summary: A till that reads its sales from the Input box above the console. Change a number or add a line there, and the run is recorded again.
+// pen: end
+// input: Corner shop
+// input: 3 apples 0.50
+// input: 1 bread 2.80
+// input: 6 eggs 0.25
+
+let shop = input()
+var total = 0
+
+for line in input_lines() {
+  let [count, item, price] = split(line, " ")
+  let cost = num(count) * num(price)
+  total += cost
+  print("{pad_end(item, 8)}{cost}")
+}
+
+print("{shop} sold {total} in all")

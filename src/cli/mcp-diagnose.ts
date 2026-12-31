@@ -29,6 +29,7 @@ import { searchRepairs } from './lab'
 import { MUTANTS, REPAIRS, repairBudget, repairsJson } from './mcp-repair'
 import {
   type Args,
+  INPUT,
   integerArg,
   type Json,
   type JsonObject,
@@ -68,6 +69,7 @@ export function diagnoseTool(context: ToolContext): Tool {
         source: SOURCE,
         max_steps: MAX_STEPS,
         seed: SEED,
+        input: INPUT,
         output_index: { type: 'integer', minimum: 0, description: 'A wrong output line, 0-based' },
         output_line: { type: 'integer', minimum: 1, description: 'A wrong output line, 1-based' },
         expected: { type: 'string', description: 'What that output line should read' },

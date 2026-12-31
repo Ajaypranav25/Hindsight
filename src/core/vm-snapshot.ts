@@ -162,6 +162,7 @@ export function restoreSnapshot(m: MachineState, snapshot: MachineSnapshot): voi
   m.nextObjectId = record.nextObjectId
   m.nextFrameUid = record.nextFrameUid
   m.rngState = record.rngState
+  m.inputLine = record.inputLine
   m.allocated = record.allocated
   m.scanned = record.scanned
   m.status = record.status
@@ -183,6 +184,7 @@ function scalarsOf(m: MachineState): MachineScalars {
     nextObjectId: m.nextObjectId,
     nextFrameUid: m.nextFrameUid,
     rngState: m.rngState,
+    inputLine: m.inputLine,
     allocated: m.allocated,
     scanned: m.scanned,
     status: m.status,

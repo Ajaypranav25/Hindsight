@@ -31,7 +31,7 @@ describe('gallery examples', () => {
     const compiled = compile(source)
     if (!compiled.ok) throw new Error(JSON.stringify(compiled.diagnostics, null, 2))
     expect(verifyProgram(compiled.program)).toEqual([])
-    const result = run(compiled.program, { maxSteps: 2_000_000 })
+    const result = run(compiled.program, { maxSteps: 2_000_000, input: example.input })
 
     // Assert
     const outcome = result.outcome.kind === 'error' ? 'error' : result.outcome.kind
@@ -44,8 +44,9 @@ describe('gallery examples', () => {
     const source = readFileSync(`${dir}${file}`, 'utf8')
     const compiled = compile(source)
     if (!compiled.ok) throw new Error('compile failed')
-    const fast = run(compiled.program)
-    const recording = record(compiled.program)
+    const { input } = parseExample(file, source)
+    const fast = run(compiled.program, { input })
+    const recording = record(compiled.program, { input })
     expect(recording.outputs.map((o) => o.text)).toEqual(fast.outputs.map((o) => o.text))
     expect(recording.length).toBe(fast.steps)
     expect(recording.stateAt(recording.length).time).toBe(recording.length)
@@ -56,7 +57,9 @@ describe('gallery examples', () => {
       const source = readFileSync(`${dir}${name}`, 'utf8')
       const compiled = compile(source)
       if (!compiled.ok) throw new Error('compile failed')
-      return run(compiled.program).outputs.map((o) => o.text)
+      return run(compiled.program, { input: parseExample(name, source).input }).outputs.map(
+        (o) => o.text,
+      )
     }
     expect(output('01-hello.sight')).toEqual([
       'Hello from Hindsight!',
@@ -100,6 +103,12 @@ describe('gallery examples', () => {
       'philosopher 0 picked up the left fork',
       'philosopher 1 picked up the left fork',
       'philosopher 2 picked up the left fork',
+    ])
+    expect(output('23-reading-input.sight')).toEqual([
+      'apples  1.5',
+      'bread   2.8',
+      'eggs    1.5',
+      'Corner shop sold 5.8 in all',
     ])
   })
 

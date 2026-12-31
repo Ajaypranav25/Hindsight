@@ -1,0 +1,2 @@
+print(input, input_lines) // expect: <builtin input> <builtin input_lines>
+print(type(input)) // expect: function

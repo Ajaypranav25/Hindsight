@@ -135,9 +135,13 @@ export function openDebugSession(
   }),
 ): DebugSession | ExitCode {
   const style = makeStyle(io.color)
-  const loaded = load(io, style, command.file)
+  const loaded = load(io, style, command.file, command.input)
   if (!loaded) return 1
-  const recording = record(loaded.program, { maxSteps: command.maxSteps, seed: command.seed })
+  const recording = record(loaded.program, {
+    maxSteps: command.maxSteps,
+    seed: command.seed,
+    input: loaded.input,
+  })
   const tree = callTree(recording)
   return new DebugSession(io, style, loaded, tree, {
     strategy: command.strategy,

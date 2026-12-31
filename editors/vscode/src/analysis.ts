@@ -35,6 +35,8 @@ export interface Problem {
 
 export interface AnalysisOptions {
   readonly maxSteps?: number
+  /** The text the program reads with `input()` and `input_lines()` (none by default). */
+  readonly input?: string
   /** Set by a newer run: the recording stops and the analysis reports `aborted`. */
   readonly signal?: { readonly aborted: boolean }
   /** Work per slice before yielding to the event loop (the extension host must stay responsive). */
@@ -84,6 +86,7 @@ export async function analyze(source: string, options: AnalysisOptions = {}): Pr
   if (!compiled.ok) return { kind: 'compile-error', problems: diagnostics }
   const recording = await recordAsync(compiled.program, {
     maxSteps: options.maxSteps ?? DEFAULT_MAX_STEPS,
+    input: options.input,
     signal: options.signal,
     sliceMs: options.sliceMs,
   })

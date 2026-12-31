@@ -13,6 +13,7 @@ import { EXPECTATIONS, parseExpectations } from './mcp-repair'
 import {
   type Args,
   clampedArg,
+  INPUT,
   type Json,
   type JsonObject,
   MAX_STEPS,
@@ -62,6 +63,7 @@ export function verifyPatchTool(context: ToolContext): Tool {
         },
         max_steps: MAX_STEPS,
         seed: SEED,
+        input: INPUT,
       },
       ['patched_source'],
     ),
@@ -234,7 +236,7 @@ function verifyPatch(context: ToolContext, args: Args): Json {
     throw new ToolError('patched_source must be a string: the whole patched program')
   }
   const expectations = args.expectations === undefined ? null : parseExpectations(args.expectations)
-  const recorded = context.recordSource(args.patched_source, args)
+  const recorded = context.recordSource(args.patched_source, args, original.recording)
   if (!recorded.ok) {
     return {
       verdict: 'does-not-compile',

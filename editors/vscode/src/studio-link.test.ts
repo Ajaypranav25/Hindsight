@@ -89,6 +89,22 @@ describe('links to a studio served over http(s)', () => {
   })
 })
 
+describe('links to a program with an input', () => {
+  test.each([APP_LINK_BASE, 'http://localhost:5173'])('carry it to %s with LF breaks', (base) => {
+    const link = studioLink('print(input())\n', 2, base, 'a\r\nb\r\n')
+
+    if (!link.ok) throw new Error(link.error)
+    const fragment = link.url.slice(link.url.indexOf('#'))
+    expect(momentFromFragment(fragment)?.input).toBe('a\nb\n')
+  })
+
+  test('name the input when the two are too long together', () => {
+    const link = studioLink('print(input())\n', 2, APP_LINK_BASE, 'x'.repeat(MAX_APP_LINK_LENGTH))
+
+    expect(!link.ok && link.error).toMatch(/^This program and its input are too long for a link/)
+  })
+})
+
 describe('the studio setting', () => {
   test('rejects anything but hindsight://open and http(s) URLs', () => {
     for (const base of [

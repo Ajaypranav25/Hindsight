@@ -1,7 +1,7 @@
 /**
  * The mutable VM record (ARCHITECTURE §6.2) with the primitives every operation shares: allocation
  * with ids and `alloc` events, cells, list/record mutations with their events, the write barrier
- * for incremental snapshots, and the generator.
+ * for incremental snapshots, the generator and the place in the run's input.
  *
  * Event helpers take primitive arguments and build the event target only when hooks are attached,
  * so running without hooks allocates nothing extra. Hooks never influence the state.
@@ -17,6 +17,7 @@ import type { ListOp, RuntimeErrorInfo, SchedulePolicy } from './api-types'
 import { DEFAULT_QUANTUM, DEFAULT_SCHEDULE_SEED, DEFAULT_SEED } from './api-types'
 import type { FunctionProto, Program } from './bytecode'
 import { InternalError } from './diagnostics'
+import { inputLines } from './input-text'
 import type {
   CellObj,
   ChannelObj,
@@ -76,6 +77,11 @@ export class MachineState {
   nextObjectId = 2
   nextFrameUid = 2
   rngState: number
+  /** How many input lines have been read (SPEC §10.2); the lines themselves never change. */
+  inputLine = 0
+  private readonly input: string
+  /** `input` as lines, split when the program first reads. */
+  private splitInput: readonly string[] | null = null
   /** Units charged against the allocation budget so far (SPEC §10.5); never decreases. */
   allocated = 0
   /**
@@ -128,6 +134,7 @@ export class MachineState {
     this.builtins = options.builtins as Value[]
     this.libraryProtos = options.libraryProtos
     this.rngState = (options.seed ?? DEFAULT_SEED) >>> 0
+    this.input = options.input ?? ''
     const schedule = options.schedule
     this.policy = schedule?.policy ?? 'round-robin'
     this.quantum = Math.max(1, Math.floor(schedule?.quantum ?? DEFAULT_QUANTUM))
@@ -379,6 +386,24 @@ export class MachineState {
 
   reseed(seed: number): void {
     this.rngState = seed >>> 0
+  }
+
+  // -------------------------------------------------------------------------------------------
+  // The run's input (SPEC §10.2): lines are read once, in order.
+
+  nextInputLine(): string | null {
+    const lines = this.lines()
+    return this.inputLine < lines.length ? lines[this.inputLine++]! : null
+  }
+
+  restOfInput(): string[] {
+    const rest = this.lines().slice(this.inputLine)
+    this.inputLine += rest.length
+    return rest
+  }
+
+  private lines(): readonly string[] {
+    return (this.splitInput ??= inputLines(this.input))
   }
 
   /** The scheduler's draw in [0, 1): mulberry32 over its own state, like `nextRandom`. */

@@ -1,9 +1,12 @@
 import type { FrameView, StateView } from '../../core/api-types'
 import type { StudioState } from './types'
 
-/** True when the editor text differs from the program the recording was made from. */
+/** True when the program or its input differs from what the recording was made from. */
 export function isStale(state: StudioState): boolean {
-  return state.recording !== null && state.recordedSource !== state.source
+  return (
+    state.recording !== null &&
+    (state.recordedSource !== state.source || state.recordedInput !== state.input)
+  )
 }
 
 /**

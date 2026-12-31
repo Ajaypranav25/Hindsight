@@ -13,6 +13,8 @@ export interface Startup {
   readonly sharedSource: string | null
   /** The pen's step from a moment link (`#src=...&t=N`), placed after the first recording. */
   readonly sharedTime?: number | null
+  /** The text the linked program reads, when the link carries one. */
+  readonly sharedInput?: string
 }
 
 const FALLBACK_SOURCE = 'print("Hello, Hindsight!")\n'
@@ -22,6 +24,13 @@ export const UNFINISHED_RUN_NOTICE = 'The last run did not finish. Press Run to 
 /** True when the previous page's recording never completed (it froze or crashed the tab). */
 export function lastRunUnfinished(storage: KeyValueStorage): boolean {
   return storage.read(STORAGE_KEYS.runInProgress) !== null
+}
+
+/** The opening program's input: from the same place as the program itself. */
+function openingInput(storage: KeyValueStorage, first: Example | null, startup: Startup): string {
+  if (startup.sharedSource !== null) return startup.sharedInput ?? ''
+  if (storage.read(STORAGE_KEYS.source) !== null) return storage.read(STORAGE_KEYS.input) ?? ''
+  return first?.input ?? ''
 }
 
 /** Chooses the opening program: a shared link wins, then the last session, then the first example. */
@@ -36,11 +45,13 @@ export function initialState(
   const exampleId = examples.find((example) => example.source === source)?.id ?? null
   return {
     source,
+    input: openingInput(storage, first, startup),
     programLoads: 0,
     exampleId,
     compile: null,
     recording: null,
     recordedSource: null,
+    recordedInput: '',
     status: { kind: 'idle' },
     time: 0,
     selectedFrameUid: null,
@@ -53,6 +64,7 @@ export function initialState(
     notice: lastRunUnfinished(storage) ? { text: UNFINISHED_RUN_NOTICE, tone: 'error' } : null,
     originMark: null,
     previousSource: storage.read(STORAGE_KEYS.previousSource),
+    previousInput: storage.read(STORAGE_KEYS.previousInput) ?? '',
     whatIf: null,
     bugFinder: INITIAL_BUG_FINDER,
     lab: INITIAL_LAB,

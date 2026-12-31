@@ -194,6 +194,10 @@ export interface NativeContext {
   /** The deterministic generator (SPEC §10.3). */
   random(): number
   seed(n: number): void
+  /** The next line of the run's input, or null when every line has been read (SPEC §10.2). */
+  nextInputLine(): string | null
+  /** The input lines not read yet; none are left afterwards. */
+  restOfInput(): string[]
   /** Raises a runtime error at the current call. */
   fail(code: RuntimeErrorCode, message: string, hint?: string): never
   /** Tasks and channels (SPEC §10.6); blocking operations ask the VM to switch tasks. */
@@ -259,6 +263,8 @@ export interface VMOptions {
   readonly seed?: number
   /** How tasks interleave (SPEC §10.6). Default round-robin. */
   readonly schedule?: ScheduleOptions
+  /** The run's input (SPEC §10.2). Default none. */
+  readonly input?: string
 }
 
 export interface VM {

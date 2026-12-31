@@ -25,6 +25,7 @@ import { searchRepairs } from './lab'
 import {
   type Args,
   choiceArg,
+  INPUT,
   integerArg,
   type Json,
   jsonLiteral,
@@ -123,6 +124,7 @@ export function suggestRepairsTool(context: ToolContext): Tool {
         source: SOURCE,
         max_steps: MAX_STEPS,
         seed: SEED,
+        input: INPUT,
         mode: {
           type: 'string',
           enum: ['crash', 'examples'],

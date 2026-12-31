@@ -1,0 +1,9 @@
+// input: name,price
+// input: tea,3
+// input: cake,4.5
+let header = split(input(), ",")
+let rows = input_lines() |> map(|line| split(line, ","))
+print(header) // expect: ["name", "price"]
+print(rows) // expect: [["tea", "3"], ["cake", "4.5"]]
+print(sum(map(rows, |row| num(row[1])))) // expect: 7.5
+print(input_lines(), input()) // expect: [] nil

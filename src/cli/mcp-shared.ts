@@ -8,6 +8,7 @@ import {
   changeTexts,
   formatLiteral,
   LineIndex,
+  MAX_TRACE_INPUT_LENGTH,
   outcomeText,
   type ProvenanceEvent,
   type Recording,
@@ -60,17 +61,22 @@ export interface ToolContext {
   step(args: Args, trace: Trace, key?: string): number
   /** Stores a recording as a new trace (`base`: the real run behind a what-if). */
   keep(source: string, recording: Recording, parent: string | null, base?: Recording | null): Trace
-  /** Compiles and records `source` with `args.max_steps` and `args.seed` as a new trace. */
-  recordSource(source: unknown, args: Args): RecordedSource
+  /**
+   * Compiles and records `source` with `args.max_steps`, `args.seed` and `args.input` as a new
+   * trace; without `args.input` it reads what `like` read (the run it will be compared with).
+   */
+  recordSource(source: unknown, args: Args, like?: Recording): RecordedSource
   /**
    * The trace named by `args[traceKey]`, or a new one recorded from `args[sourceKey]`; compile
-   * errors become a tool error listing them.
+   * errors become a tool error listing them. `like`: as for `recordSource`.
    */
-  traceOrSource(args: Args, traceKey: string, sourceKey: string): Trace
+  traceOrSource(args: Args, traceKey: string, sourceKey: string, like?: Recording): Trace
 }
 
 export const MAX_SOURCE_LENGTH = 200_000
 export const MAX_STEPS_CAP = 10_000_000
+/** The longest `input` (as long as a trace file can hold). */
+export const MAX_INPUT_LENGTH = MAX_TRACE_INPUT_LENGTH
 
 export const TRACE_ID = {
   type: 'string',
@@ -94,9 +100,23 @@ export const SEED = {
   type: 'integer',
   description: 'Seed of the random generator when recording a source (default 42)',
 } as const
+export const INPUT = {
+  type: 'string',
+  description:
+    'The text the program reads line by line with input() and input_lines() when recording a source (default none)',
+} as const
 
 export function schema(properties: Record<string, Json>, required: readonly string[]): Json {
   return { type: 'object', properties, required: [...required], additionalProperties: false }
+}
+
+/** The `input` argument: the text a program reads (SPEC §10.2); undefined when absent. */
+export function inputArg(args: Args): string | undefined {
+  const { input } = args
+  if (input === undefined || input === null) return undefined
+  if (typeof input !== 'string') throw new ToolError('input must be a string')
+  if (input.length > MAX_INPUT_LENGTH) throw new ToolError('input is too long')
+  return input
 }
 
 /** An optional integer argument in `min..max`; out of range is a tool error. */

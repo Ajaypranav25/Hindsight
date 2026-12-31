@@ -114,10 +114,10 @@ export const MAX_APP_LINK_LENGTH = 30_000
 
 /**
  * A link that opens `source` in the desktop app, with the pen at `time` when given; null when the
- * program is too long for a link (open its file instead).
+ * program (with the input it reads) is too long for a link (open its file instead).
  */
-export function appLink(source: string, time: number | null): string | null {
-  const fragment = shareFragment(source, time)
+export function appLink(source: string, time: number | null, input = ''): string | null {
+  const fragment = shareFragment(source, time, input)
   if (fragment === null) return null
   const link = `${APP_LINK_BASE}/${fragment}`
   return link.length <= MAX_APP_LINK_LENGTH ? link : null

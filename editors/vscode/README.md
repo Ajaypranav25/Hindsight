@@ -29,12 +29,13 @@ run is still recording aborts it and starts over.
 
 ## Settings
 
-| Setting               | Default            | What it does                                                                                       |
-| --------------------- | ------------------ | -------------------------------------------------------------------------------------------------- |
-| `hindsight.maxSteps`  | 2,000,000          | Step budget per run (one step = one instruction)                                                   |
-| `hindsight.runOnSave` | `true`             | Record on open and on save                                                                         |
-| `hindsight.codeLens`  | `true`             | Show call counts and never-ran lenses                                                              |
-| `hindsight.studioUrl` | `hindsight://open` | Where "Open in Studio" opens programs: the desktop app, or the http(s) address of a studio you run |
+| Setting               | Default            | What it does                                                                                                                            |
+| --------------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `hindsight.maxSteps`  | 2,000,000          | Step budget per run (one step = one instruction)                                                                                        |
+| `hindsight.inputFile` | none               | A text file the program reads with `input()` and `input_lines()`, relative to the program's folder; saving it records the program again |
+| `hindsight.runOnSave` | `true`             | Record on open and on save                                                                                                              |
+| `hindsight.codeLens`  | `true`             | Show call counts and never-ran lenses                                                                                                   |
+| `hindsight.studioUrl` | `hindsight://open` | Where "Open in Studio" opens programs: the desktop app, or the http(s) address of a studio you run                                      |
 
 ## Install
 

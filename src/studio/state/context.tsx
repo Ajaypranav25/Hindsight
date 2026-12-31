@@ -49,6 +49,7 @@ export function useSelectedFrame(): FrameView | null {
 export function pickActions(s: StudioStore): StudioActions {
   return {
     setSource: s.setSource,
+    setInput: s.setInput,
     loadExample: s.loadExample,
     run: s.run,
     startup: s.startup,

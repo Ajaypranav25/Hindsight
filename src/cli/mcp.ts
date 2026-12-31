@@ -11,7 +11,7 @@
  * `mcp-diagnose.ts`, `mcp-repair.ts`, `mcp-verify.ts`, `mcp-find-bug.ts`, `mcp-diff.ts`,
  * `mcp-profile.ts`, `mcp-infer.ts` and `mcp-trace-file.ts`.
  */
-import { compile, LineIndex, record, type Recording } from '../core/index'
+import { compile, LineIndex, record, type Recording, runInput } from '../core/index'
 import { diagnoseTool } from './mcp-diagnose'
 import { diffTool } from './mcp-diff'
 import { exploreTool, scheduleArg } from './mcp-races'
@@ -25,6 +25,7 @@ import { suggestRepairsTool } from './mcp-repair'
 import { verifyPatchTool } from './mcp-verify'
 import {
   type Args,
+  inputArg,
   integerArg,
   type Json,
   MAX_SOURCE_LENGTH,
@@ -54,7 +55,8 @@ const INSTRUCTIONS =
   'requires/ensures clauses from a trusted run, which find_bug then reads on a broken one; ' +
   'export_trace and open_trace carry a run as a .sighttrace file. For programs with tasks, ' +
   'explore_schedules finds races (different results under different schedules) and run_trace ' +
-  'takes a schedule. Steps are instruction ' +
+  'takes a schedule. A program that reads text (input(), input_lines()) gets it from the input ' +
+  'argument. Steps are instruction ' +
   'counts; the state at step T is the state before instruction T runs. Long results come in ' +
   'pages: each result says when it was cut and how to fetch more.'
 
@@ -181,7 +183,7 @@ export class McpServer implements ToolContext {
     return trace
   }
 
-  recordSource(source: unknown, args: Args): RecordedSource {
+  recordSource(source: unknown, args: Args, like?: Recording): RecordedSource {
     if (typeof source !== 'string') throw new ToolError('source must be a string')
     if (source.length > MAX_SOURCE_LENGTH) throw new ToolError('source is too long')
     const maxSteps =
@@ -205,14 +207,19 @@ export class McpServer implements ToolContext {
         },
       }
     }
-    const recording = record(compiled.program, { maxSteps, seed, schedule: scheduleArg(args) })
+    const recording = record(compiled.program, {
+      maxSteps,
+      seed,
+      schedule: scheduleArg(args),
+      input: inputArg(args) ?? (like === undefined ? undefined : runInput(like)),
+    })
     return { ok: true, trace: this.keep(source, recording, null) }
   }
 
-  traceOrSource(args: Args, traceKey: string, sourceKey: string): Trace {
+  traceOrSource(args: Args, traceKey: string, sourceKey: string, like?: Recording): Trace {
     if (args[traceKey] !== undefined) return this.trace(args, traceKey)
     if (args[sourceKey] === undefined) throw new ToolError(`Give ${traceKey} or ${sourceKey}`)
-    const recorded = this.recordSource(args[sourceKey], args)
+    const recorded = this.recordSource(args[sourceKey], args, like)
     if (recorded.ok) return recorded.trace
     throw new ToolError(
       `The program does not compile: ${JSON.stringify(recorded.failure.diagnostics)}`,

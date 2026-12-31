@@ -12,11 +12,22 @@ export function Status() {
   const recording = useStudio((s) => s.recording)
   const source = useStudio((s) => s.source)
   const recordedSource = useStudio((s) => s.recordedSource)
+  const input = useStudio((s) => s.input)
+  const recordedInput = useStudio((s) => s.recordedInput)
   const settings = useStudio((s) => s.settings)
   const compile = useStudio((s) => s.compile)
   const inputs = useMemo(
-    () => ({ status, recording, source, recordedSource, settings, compile }),
-    [status, recording, source, recordedSource, settings, compile],
+    () => ({
+      status,
+      recording,
+      source,
+      recordedSource,
+      input,
+      recordedInput,
+      settings,
+      compile,
+    }),
+    [status, recording, source, recordedSource, input, recordedInput, settings, compile],
   )
   const line = useMemo(() => statusLine(inputs), [inputs])
   const badge = useMemo(() => staleBadge(inputs, runLabel), [inputs, runLabel])

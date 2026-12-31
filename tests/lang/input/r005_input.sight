@@ -1,0 +1,1 @@
+input("name? ") // expect runtime error R005: 'input' expects 0 arguments but got 1

@@ -23,6 +23,7 @@ import {
   parse,
   record,
   type Recording,
+  runInput,
   type Span,
 } from '../../core/index'
 import { originReason } from '../diff'
@@ -309,7 +310,11 @@ export function verifyCandidate(context: VerifyContext, given: string): Candidat
   if (!compiled.ok)
     return { verified: false, source, reasons: ['the program does not compile with it'] }
   const maxSteps = Math.max(recording.length * 4, recording.length + MIN_EXTRA_STEPS)
-  const patched = record(compiled.program, { maxSteps, seed: context.seed })
+  const patched = record(compiled.program, {
+    maxSteps,
+    seed: context.seed,
+    input: runInput(recording),
+  })
   const reasons = runProblems(context, patched)
   const examples =
     context.goal.kind === 'examples' ? checkExamples(patched, context.examples) : null

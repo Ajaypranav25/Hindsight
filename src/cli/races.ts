@@ -28,12 +28,13 @@ const OUTPUT_SHOWN = 60
 
 export function racesCommand(io: CliIO, command: RacesCommand): ExitCode {
   const style = makeStyle(io.color)
-  const loaded = load(io, style, command.file)
+  const loaded = load(io, style, command.file, command.input)
   if (loaded === null) return 2
   const found = exploreSchedules(loaded.program, {
     runs: command.runs,
     seed: command.seed,
     quantum: command.quantum,
+    input: loaded.input,
     maxSteps: command.maxSteps,
   })
   const lines = [style.bold(headline(found)), ...groupLines(found, style)]
@@ -84,6 +85,7 @@ function divergenceLines(
 ): string[] {
   const divergence = found.divergence!
   const { seedA, seedB, step, outputIndex } = divergence
+  const input = command.input === undefined ? '' : ` --input ${sanitize(command.input)}`
   const what =
     outputIndex === null ? 'their outcomes differ' : `output line ${count(outputIndex + 1)} differs`
   const lines = [
@@ -93,7 +95,7 @@ function divergenceLines(
     ...originLines(divergence.diff, null, style),
     '',
     style.dim(
-      `replay: hindsight replay ${sanitize(command.file)} --schedule random --schedule-seed ${seedB} --quantum ${found.quantum} --at ${step}`,
+      `replay: hindsight replay ${sanitize(command.file)}${input} --schedule random --schedule-seed ${seedB} --quantum ${found.quantum} --at ${step}`,
     ),
   ]
   return lines

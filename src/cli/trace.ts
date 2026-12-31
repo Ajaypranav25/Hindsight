@@ -1,7 +1,7 @@
 /**
  * Trace files in the CLI (ARCHITECTURE §7.15, §9): `record` saves a run as a `.sighttrace` file,
  * and `loadTrace` opens one for the commands that accept it (run, replay, why, whynot, slice,
- * query): the program is recorded again with the saved seed, step limit and what-if edits, and a
+ * query): the program is recorded again with the saved seed, input, step limit and what-if edits, and a
  * replay that differs from the saved run is reported as a warning.
  */
 import { basename } from 'node:path'
@@ -48,7 +48,7 @@ export function recordingFor(
     readonly schedule?: ScheduleOptions
   },
 ): Recording {
-  return loaded.recording ?? record(loaded.program, options)
+  return loaded.recording ?? record(loaded.program, { ...options, input: loaded.input })
 }
 
 /** Opens a trace file, or prints why it cannot be opened and returns null. */
@@ -110,7 +110,7 @@ export function recordTrace(
     return 1
   }
   const { maxSteps, seed, schedule } = command
-  const recording = record(loaded.program, { maxSteps, seed, schedule })
+  const recording = record(loaded.program, { maxSteps, seed, schedule, input: loaded.input })
   const title = basename(loaded.file).replace(/\.sight$/i, '')
   const bundle = traceBundle({
     recording,

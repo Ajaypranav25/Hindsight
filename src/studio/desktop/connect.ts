@@ -106,7 +106,9 @@ class DesktopConnection {
   private openLink(fragment: string): void {
     const moment = momentFromFragment(fragment)
     if (moment === null) return this.store.getState().showNotice(BAD_LINK_NOTICE)
-    this.replace(null, (actions) => actions.openSharedSource(moment.source, moment.time))
+    this.replace(null, (actions) =>
+      actions.openSharedSource(moment.source, moment.time, moment.input),
+    )
   }
 
   /**

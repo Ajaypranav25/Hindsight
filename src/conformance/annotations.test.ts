@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { parseAnnotation, parseAnnotations, splitAnnotations } from './annotations'
+import { annotatedInput, parseAnnotation, parseAnnotations, splitAnnotations } from './annotations'
 
 describe('splitAnnotations', () => {
   test('returns nothing for a line without annotations', () => {
@@ -248,5 +248,20 @@ describe('parseAnnotations', () => {
   test('returns nothing for a file without annotations', () => {
     expect(parseAnnotations('')).toEqual([])
     expect(parseAnnotations('print(1)\n// just a comment\n')).toEqual([])
+  })
+})
+
+describe('annotatedInput', () => {
+  test('collects the lines that hold only an input annotation, in file order', () => {
+    // Arrange
+    const source = '// input: Ada\nprint(input())\n  // input:  indented \n// input:\n'
+
+    // Act, Assert
+    expect(annotatedInput(source)).toBe('Ada\n indented \n\n')
+  })
+
+  test('ignores everything else that mentions input', () => {
+    expect(annotatedInput('let input = 1 // input: no\n// inputs: no\n// input:no\n')).toBe('')
+    expect(annotatedInput('')).toBe('')
   })
 })

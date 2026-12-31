@@ -41,6 +41,8 @@ export interface ExploreOptions {
   readonly quantum?: number
   /** The program's own random seed (`random()`), the same for every run. Default 42. */
   readonly programSeed?: number
+  /** The text the program reads (SPEC §10.2), the same for every run. Default none. */
+  readonly input?: string
   /** Step limit per run. Default 1,000,000. */
   readonly maxSteps?: number
 }
@@ -119,6 +121,7 @@ export function exploreSchedulesWith(
     const recording = recordRun(program, {
       schedule,
       seed: options.programSeed ?? DEFAULT_SEED,
+      input: options.input,
       maxSteps: options.maxSteps ?? DEFAULT_EXPLORE_STEPS,
     })
     usesTasks ||= recording.taskSeries() !== null

@@ -69,6 +69,8 @@ export const NATIVE_NAMES = [
   'wait',
   'yield',
   'current_task',
+  'input',
+  'input_lines',
 ] as const
 
 export const LIBRARY_NAMES = [

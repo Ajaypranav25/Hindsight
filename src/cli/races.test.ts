@@ -89,7 +89,7 @@ describe('schedule options', () => {
     ).toMatchObject({ ok: false })
     expect(parseArgs(['run', 'a.sighttrace', '--schedule', 'random'])).toEqual({
       ok: false,
-      error: 'a trace file brings its own step limit, seed and schedule: drop --schedule',
+      error: 'a trace file brings its own input, step limit, seed and schedule: drop --schedule',
     })
     expect(parseArgs(['why', 'a.sight', '--schedule', 'random'])).toEqual({
       ok: false,

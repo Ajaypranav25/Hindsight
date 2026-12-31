@@ -28,6 +28,7 @@ import {
 } from './infer-templates'
 import { plainKey, plainValue } from './infer-values'
 import { parse } from './parser'
+import { runInput } from './recorder'
 import { LineIndex } from './span'
 
 export type { ClauseText, ContractAddition, InsertedContracts } from './infer-insert'
@@ -470,6 +471,7 @@ function failingClause(
   const checked = tools.record(compiled.program, {
     maxSteps,
     seed: options.seed,
+    input: runInput(recording),
     snapshotBudget: CHECK_SNAPSHOTS,
   })
   const { outcome } = checked

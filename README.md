@@ -57,7 +57,8 @@ npm run dev          # opens Hindsight Studio at http://localhost:5173
 The studio opens with a gallery program already recorded. Pick another from **Examples**: a bug hunt
 where the answer is one click away, a crash you can rewind out of, recursion that draws mountain
 ranges, closures, a breadth-first maze search, the Game of Life, a bug to find by answering
-questions, a what-if to fork, contracts that let the bug finder answer its own questions, and more.
+questions, a what-if to fork, contracts that let the bug finder answer its own questions, a program
+that reads its input, and more.
 
 ## A taste of the language
 
@@ -131,6 +132,17 @@ so races show up, and the same seed always gives the same interleaving. When eve
 waiting, the run stops with `R028 deadlock: every task is waiting` and a hint that says what each
 task waits for. See [SPEC §10.6](docs/SPEC.md).
 
+Programs can read text: `input()` gives the next line of the run's input (or `nil` after the last)
+and `input_lines()` the lines that are left. The input is given before the run starts, typed or taken
+from a file, and is part of the recording, so rewinding, what-ifs, links and trace files all replay
+with the same text:
+
+```
+var total = 0
+for line in input_lines() { total += num(line) }
+print(total)
+```
+
 ## The studio
 
 ![Hindsight Studio replaying a recursive Fibonacci program](docs/images/studio.png)
@@ -142,6 +154,7 @@ task waits for. See [SPEC §10.6](docs/SPEC.md).
 | **⟲ Where did this come from?** | Every variable, list element and record field has an origin button. It jumps to the step that produced the value and marks the line that set it.                                                                                                                                                                                                                                                            |
 | **History**                     | Every change to a binding, as a list and a sparkline, plotted on the strip chart. Loop variables keep one history across iterations.                                                                                                                                                                                                                                                                        |
 | **Time-aware console**          | Output printed after the pen is ghosted. Click any line to land on the moment it was printed.                                                                                                                                                                                                                                                                                                               |
+| **Input box**                   | A program that reads text gets a box for it above its output: type there, or use a file. Every change records the run again.                                                                                                                                                                                                                                                                                |
 | **Heat gutter**                 | How often each line ran, on a log scale. Click to jump to the next time it runs.                                                                                                                                                                                                                                                                                                                            |
 | **Heap graph**                  | Lists, records and closures reachable from the selected frame, with stable positions as you scrub, so a reversed linked list visibly rewires its arrows.                                                                                                                                                                                                                                                    |
 | **Just my code**                | Library functions (`map`, `filter`, `sort_by`, …) are written in Hindsight and recorded too; just-my-code skips them unless you want to look inside.                                                                                                                                                                                                                                                        |
@@ -243,6 +256,7 @@ npm run sight -- profile FILE --lines         # where did the run spend its step
 npm run sight -- infer FILE                   # requires/ensures clauses that held in every call
 npm run sight -- races examples/21-bank-race.sight   # try 20 random schedules, name the race
 npm run sight -- run FILE --schedule random --schedule-seed 3   # one interleaving, reproducibly
+npm run sight -- run FILE --input notes.txt   # what input() and input_lines() read (- for stdin)
 npm run sight -- mcp                          # the debugger as an MCP server for AI agents
 ```
 
@@ -428,7 +442,7 @@ same. From a checkout without a linked build, use `"command": "npx", "args": ["t
 
 | tool                                      | for                                                                                                                                                                                                                                      |
 | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `run_trace`                               | record a program: a trace id, the outcome, the output (in pages)                                                                                                                                                                         |
+| `run_trace`                               | record a program (with `input`, the text it reads): a trace id, the outcome, the output (in pages)                                                                                                                                       |
 | `diagnose_failure`                        | a crash or a wrong output line in one call: error, stack, the values the failing statement reads, the slice, the causal chain and verified one-token repairs                                                                             |
 | `find_bug`                                | a stateless interview about calls that ends at the function whose own code is wrong, with repair previews; expected results answer questions by themselves                                                                               |
 | `suggest_repairs`                         | one-token patches checked against a crash or against expectations like `{"call": "average([92, 88, 95])", "expected": "91.66666666666667"}`                                                                                              |

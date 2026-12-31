@@ -63,6 +63,12 @@ map filter reduce each find any all sum zip enumerate
 min max abs floor round sqrt random_int`,
   },
   {
+    title: 'Input',
+    code: `let name = input()          // the next line, nil at the end
+for line in input_lines() { print(line) }   // the rest`,
+    note: 'The Console has a box for the text, once the program reads it',
+  },
+  {
     title: 'Tasks and channels',
     code: `let ch = channel()          // channel(2) holds two values
 let t = spawn(worker, ch)   // runs worker(ch) as a task

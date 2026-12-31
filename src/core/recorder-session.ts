@@ -210,6 +210,8 @@ export interface RecordingCore {
   readonly seed: number
   /** How tasks interleaved (absent: round-robin); every VM replaying this run uses it. */
   readonly taskSchedule?: ScheduleOptions
+  /** The text the program's `input()` reads (SPEC §10.2); empty when it was given none. */
+  readonly input: string
   readonly heapLimit: number
   readonly steps: StepColumns
   readonly events: EventColumns
@@ -236,6 +238,8 @@ export interface SessionInit {
   readonly runtime: RuntimeDeps
   readonly seed: number
   readonly taskSchedule?: ScheduleOptions
+  /** The text the program's `input()` reads (SPEC §10.2); empty when it was given none. */
+  readonly input: string
   readonly heapLimit: number
   readonly steps: StepColumns
   readonly events: EventColumns
@@ -358,6 +362,7 @@ export class RecordingSession {
       runtime: this.init.runtime,
       seed: this.init.seed,
       taskSchedule: this.init.taskSchedule,
+      input: this.init.input,
       heapLimit: this.init.heapLimit,
       steps,
       events: this.init.events,

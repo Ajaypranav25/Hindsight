@@ -135,6 +135,12 @@
           "maximum": 10000000,
           "description": "Step budget for each run (one step is one VM instruction)."
         },
+        "hindsight.inputFile": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "description": "A text file the program reads with input() and input_lines(), relative to the program's folder (or an absolute path). Empty: the program gets no input."
+        },
         "hindsight.runOnSave": {
           "type": "boolean",
           "default": true,

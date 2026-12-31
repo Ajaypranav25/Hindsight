@@ -1,7 +1,7 @@
 /**
  * The analysis worker's protocol (ARCHITECTURE §11.7). A recording cannot cross a thread boundary,
- * so a request carries a plain description of the run instead: the program, the seed, the step
- * limit and the chain of what-if edits that made it. Recording is deterministic, so the worker
+ * so a request carries a plain description of the run instead: the program, the seed, the input,
+ * the step limit and the chain of what-if edits that made it. Recording is deterministic, so the worker
  * records the same run again (forks are reproduced by replaying the same fork requests) and
  * answers with plain data; typed arrays travel as transferables.
  */
@@ -27,6 +27,8 @@ export interface RunDescription {
   readonly seed: number
   /** How its tasks interleaved (SPEC §10.6); absent for round-robin. */
   readonly schedule?: ScheduleOptions
+  /** The text the program read (SPEC §10.2); absent for none. */
+  readonly input?: string
   /** The step limit of the run and of every fork in its chain. */
   readonly maxSteps: number
   /** The what-if edits that made it, oldest first (empty for a real run). */

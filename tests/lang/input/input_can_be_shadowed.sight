@@ -1,0 +1,4 @@
+// input: from outside
+let input = "mine"
+fn f(input_lines) { input_lines + 1 }
+print(input, f(1)) // expect: mine 2

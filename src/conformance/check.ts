@@ -14,7 +14,7 @@ import type { Program } from '../core/bytecode'
 import type { Diagnostic } from '../core/diagnostics'
 import { LineIndex } from '../core/span'
 import type { Annotation, ErrorAnnotation } from './annotations'
-import { parseAnnotations } from './annotations'
+import { annotatedInput, parseAnnotations } from './annotations'
 import { compareRunWithRecording, type RecordingSummary } from './compare-recording'
 import { describeReported, matchesAnnotation, type ReportedError } from './reported'
 
@@ -43,7 +43,11 @@ interface Expectations {
   readonly runtimeError: ErrorAnnotation | null
 }
 
-const OPTIONS = { maxSteps: CONFORMANCE_MAX_STEPS, seed: CONFORMANCE_SEED } as const
+interface CheckOptions {
+  readonly maxSteps: number
+  readonly seed: number
+  readonly input: string
+}
 
 /** Checks one annotated source against the API. Never throws for API exceptions: they fail it. */
 export function checkSource(source: string, api: ConformanceApi): CheckResult {
@@ -61,7 +65,12 @@ export function checkSource(source: string, api: ConformanceApi): CheckResult {
   if (!compiled.ok) {
     return result([describeCompileFailure(compiled.diagnostics, lines)])
   }
-  return result(checkExecution(compiled.program, expectations, api, lines))
+  const options: CheckOptions = {
+    maxSteps: CONFORMANCE_MAX_STEPS,
+    seed: CONFORMANCE_SEED,
+    input: annotatedInput(source),
+  }
+  return result(checkExecution(compiled.program, options, expectations, api, lines))
 }
 
 /** The actual output lines: event texts joined with `\n`, split on `\n`, right-trimmed. */
@@ -161,18 +170,19 @@ function checkCompileErrors(
 
 function checkExecution(
   program: Program,
+  options: CheckOptions,
   expectations: Expectations,
   api: ConformanceApi,
   lines: LineIndex,
 ): string[] {
-  const run = attempt('run', () => api.run(program, OPTIONS))
+  const run = attempt('run', () => api.run(program, options))
   if (typeof run === 'string') return [run]
   const failures = [
     ...compareOutputs(expectations.outputs, outputLines(run.outputs)),
     ...checkOutcome(run, expectations.runtimeError, lines),
   ]
   if (failures.length > 0) return failures
-  const recording = attempt('record', () => api.record(program, OPTIONS))
+  const recording = attempt('record', () => api.record(program, options))
   if (typeof recording === 'string') return [recording]
   return compareRunWithRecording(run, recording)
 }

@@ -16,7 +16,7 @@ export function digest(vm: VM): string {
   const describe = (value: Value): string => describeValue(value, seen, objects)
   const parts = [
     `time=${record.time} status=${record.status} next=${record.nextObjectId}/${record.nextFrameUid}`,
-    `rng=${record.rngState} allocated=${record.allocated} scanned=${record.scanned}`,
+    `rng=${record.rngState} input=${record.inputLine} allocated=${record.allocated} scanned=${record.scanned}`,
     `stack=${record.stack.map(describe).join(',')}`,
     `frames=${record.frames.map((f) => `${f.uid}:${f.closure.proto.id}@${f.ip}+${f.base}`).join(',')}`,
     `cells=${record.openCells.map((c) => `${c.id}@${c.stackIndex}`).join(',')}`,

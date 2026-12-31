@@ -38,7 +38,7 @@ const NOT_FORKABLE: ForkResult = {
 }
 
 export function fakeProgram(source: string): Program {
-  return { source } as unknown as Program
+  return { source, protos: [] } as unknown as Program
 }
 
 /** A recording whose navigation is driven by `stmtTimes` and `breakpointHits`. */

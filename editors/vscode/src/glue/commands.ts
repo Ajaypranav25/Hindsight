@@ -106,7 +106,7 @@ async function openInStudio(context: CommandContext, argument: unknown): Promise
       ? momentFor(result.analysis.recording, cursorLine(editor))
       : null
   const settings = vscode.workspace.getConfiguration('hindsight', editor.document.uri)
-  const link = studioLink(source, step, settings.get<string>('studioUrl'))
+  const link = studioLink(source, step, settings.get<string>('studioUrl'), result?.input)
   if (!link.ok) {
     void vscode.window.showErrorMessage(`Hindsight: ${link.error}`)
     return

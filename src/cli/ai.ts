@@ -96,9 +96,13 @@ export async function runAiRepair(
   host: LlmHost,
 ): Promise<ExitCode> {
   const style = makeStyle(io.color)
-  const loaded = load(io, style, command.file)
+  const loaded = load(io, style, command.file, command.input)
   if (!loaded) return 1
-  const recording = record(loaded.program, { maxSteps: command.maxSteps, seed: command.seed })
+  const recording = record(loaded.program, {
+    maxSteps: command.maxSteps,
+    seed: command.seed,
+    input: loaded.input,
+  })
   if (recording.outcome.kind !== 'error') {
     io.stderr(
       `${style.error('error')}: The run did not crash (for a wrong result, \`hindsight debug FILE --llm\` finds the function and offers an AI repair)\n`,

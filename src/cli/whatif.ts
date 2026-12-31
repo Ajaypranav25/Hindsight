@@ -32,14 +32,18 @@ const count = (n: number) => n.toLocaleString('en-US')
 export function whatIf(
   io: CliIO,
   style: Style,
-  loaded: { readonly source: string; readonly program: Program },
+  loaded: { readonly source: string; readonly program: Program; readonly input?: string },
   command: WhatIfCommand,
 ): 0 | 1 {
   const fail = (message: string): 1 => {
     io.stderr(`${style.error('error')}: ${sanitize(message)}\n`)
     return 1
   }
-  const real = record(loaded.program, { maxSteps: command.maxSteps, seed: command.seed })
+  const real = record(loaded.program, {
+    maxSteps: command.maxSteps,
+    seed: command.seed,
+    input: loaded.input,
+  })
   if (command.at >= real.length) {
     return fail(
       `step ${count(command.at)} is not before the end of the run (${count(real.length)})`,

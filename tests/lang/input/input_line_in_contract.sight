@@ -1,0 +1,3 @@
+// input: 7
+fn positive(text) requires num(text) != nil ensures result > 0 { num(text) }
+print(positive(input())) // expect: 7

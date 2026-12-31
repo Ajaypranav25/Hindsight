@@ -341,7 +341,8 @@ Stack effects are written `( before -- after )`, top of stack on the right.
 
 `stack`, `frames` (`{closure, ip, base, uid}`), `openCells` (sorted by stack index), `globals`
 (insertion order = definition order), `time` (steps executed), `nextObjectId`, `nextFrameUid` (the
-script frame is uid 1), the generator state (SPEC §10.3), `allocated` (units charged against the
+script frame is uid 1), the generator state (SPEC §10.3), `inputLine` (how many lines of the run's
+input were read, SPEC §10.2), `allocated` (units charged against the
 allocation budget, SPEC §10.5; it only grows), `scanned` (elements visited within single steps
 without allocating, reported by natives through `NativeContext.scan` and by `==` on containers; it
 only grows), `status`, `error`, and the task state of §6.11 (`tasks`, `current`, the scheduler's
@@ -349,7 +350,7 @@ generator and next preemption). `VM.work` is `time + allocated + scanned`: the c
 run so far, which the recorder's snapshot cadence measures distances in (§7.1.4). Besides the
 record, the machine keeps the write-barrier state of §6.8 (base snapshot, change log).
 
-`createVM(program, { builtins, libraryProtos, seed })` (exported from `vm.ts`) returns a `VM`
+`createVM(program, { builtins, libraryProtos, seed, schedule, input })` (exported from `vm.ts`) returns a `VM`
 (`runtime-types.ts`). The VM receives the builtins and library protos from `library.ts` via
 `index.ts`; it never builds them itself. `protoById(id)` looks up library protos below
 `program.firstProtoId` and program protos from it.
@@ -381,7 +382,7 @@ record, the machine keeps the write-barrier state of §6.8 (base snapshot, chang
 numbers), implementing SPEC §9.1–9.2 exactly. A native receives `(ctx: NativeContext, args)`; the
 context (`runtime-types.ts`) offers output, allocation helpers that assign ids and record `alloc`
 events, mutation helpers that perform list/record changes and record their events (§6.7), the
-generator, the current time, `scan(units)` (elements visited without allocating: a sort reports
+generator, the run's input, the current time, `scan(units)` (elements visited without allocating: a sort reports
 `n·⌈log2 n⌉` comparisons, `index_of`, `contains` and `min`/`max` the items they visited, string
 searches one unit per 16 code units), and `fail(code, message, hint?)`. Natives never call back into user
 code and check SPEC §10.5 size limits before building results.
@@ -658,6 +659,11 @@ floor(r · quantum)` after every switch decision. `policy` and `quantum` are VM 
     between tasks is logged once (`StepColumns.switchTimes`/`switchStates`: the first step after
     it and whether the task left runnable, blocked or done; a second continuation over logged
     times adds nothing); `taskSwitches()` lists them with the tasks before and after.
+11. **Input** (SPEC §10.2): `options.input` is the text the program reads. Like the seed it belongs
+    to the run's description, not to its events: `RecordingCore.input` is handed to every VM that
+    replays, extends or forks the run, the place reached in it is a scalar of each snapshot, and
+    everything that records a run again elsewhere (trace files §7.15, moment links and the analysis
+    worker §11.7, repairs §7.12, contract inference §7.17) carries it along.
 
 ### 7.2 Navigator (`navigator*.ts`)
 
@@ -862,7 +868,8 @@ code is wrong. It is built only on the public `Recording` API.
   call a person judged right (not automatic, not remembered) as `assert(f(args) == result)` in
   Hindsight source, when it can be replayed anywhere: `f` is declared at the top level and
   captures nothing, neither its code nor the functions created in it nor any top-level function
-  they name (followed transitively) prints, uses the generator (`random`, `random_int`, `seed`)
+  they name (followed transitively) prints, uses the generator (`random`, `random_int`, `seed`),
+  reads the input (`input`, `input_lines`)
   or reads a global other than a top-level `fn` (a global variable may not exist yet where the
   assertions go, or hold another value), the call changed nothing outside itself (and its changes
   could all be read), and the arguments and result are plain data (numbers, strings,
@@ -1059,7 +1066,9 @@ writes an uncompressed payload otherwise; `encodeTraceFileSync(bundle, gzip?)` a
 **Bundle** (`TraceBundle`): `format: 'hindsight-trace'`, `version: 1`, `hindsightVersion`, `title`
 (an example title or file name, or null), `source`, `seed`, `schedule` (optional: present only
 for the random policy, as `{policy: 'random', quantum, seed}`; absent means round-robin, which is
-what every file written before tasks existed means, so the format stays version 1), `maxSteps`
+what every file written before tasks existed means, so the format stays version 1), `input`
+(optional in the same way: the text the program read, SPEC §10.2, at most 1,000,000 characters;
+absent means none), `maxSteps`
 (the real run's step limit), `edits` (the what-if chain, oldest first, as `TimedEdit` fork requests, each on the run the
 previous one made), `forkMaxSteps`, `time` (the pen, in `0..length` of the final run), `outcome`
 (a summary: `finished`, `step-limit`, `aborted`, or `error` with code, message and 1-based line),
@@ -1073,7 +1082,7 @@ the outcome, written as
 differing checkpoint window, narrowed to one step when the stride is 1.
 
 **Opening.** `replayTrace(deps, bundle)` (and `replayTraceAsync`, in slices, abortable) compiles
-the source, records it with the saved seed, schedule and step limit, re-applies the edits with `fork` (under
+the source, records it with the saved seed, schedule, input and step limit, re-applies the edits with `fork` (under
 `forkMaxSteps`) and verifies the final run: `{verified: true}`, or `{verified: false, message,
 firstDifference}` when another Hindsight version replays differently or an edit can no longer be
 applied. It takes `compile`/`record` as dependencies (as `repairSearch` does) so the studio passes
@@ -1270,7 +1279,8 @@ with trusted publishing (OIDC), so the repository holds no npm token.
 | `record FILE [-o OUT.sighttrace] [--max-steps N] [--seed S]` | record and write a trace file (§7.15; default name: FILE with the `.sighttrace` extension), then print the steps, outcome, output lines and file size; refuses to overwrite FILE |
 | `run`, `replay`, `record` with `--schedule random [--schedule-seed S] [--quantum Q]` | run or record under the random task schedule (SPEC §10.6; schedule seed default 1, quantum default 10; `--schedule round-robin` is the default, and the other two options need `random`); `run` notes on stderr the tasks the main task left unfinished; `replay` lists every task with its status, wait and line |
 | `races FILE [--runs N] [--seed S] [--quantum Q] [--max-steps N]` | the race finder (§7.18): record under `N` random schedules (default 20, at most 500; seeds `S`, `S+1`, …, default 1), print each distinct result with its run count and seeds, then for the first two: the step where they diverge, the race candidates (place, writers, lines), the origins of the difference, and a `replay` command for the second; exit 0 when every schedule gives the same result, 1 when results differ, 2 for usage or compile trouble |
-| `run`, `replay`, `why`, `whynot`, `slice`, `query` with a `.sighttrace` in place of FILE | the file's program is recorded again with its seed, step limit and what-if edits (the what-if run is shown) and verified; a replay that differs prints `warning: …` on stderr and the command carries on; `replay` without `--at` uses the saved pen; `--max-steps`/`--seed` and the schedule options do not apply (the file brings its schedule) |
+| every command that records FILE, with `--input TEXTFILE` | the text the program reads (SPEC §10.2); `-` reads standard input (not for `debug`, whose answers arrive there); `diff` gives both runs the same input, and `replay` hints repeat the option |
+| `run`, `replay`, `why`, `whynot`, `slice`, `query` with a `.sighttrace` in place of FILE | the file's program is recorded again with its seed, input, step limit and what-if edits (the what-if run is shown) and verified; a replay that differs prints `warning: …` on stderr and the command carries on; `replay` without `--at` uses the saved pen; `--input`, `--max-steps`, `--seed` and the schedule options do not apply (the file brings its schedule) |
 
 Diagnostics print Rust-style with a code frame and caret underline (`error[E020]: …`, `--> file:3:9`,
 the source line, `^^^`, `= hint: …`), colored only when stdout and stderr are both terminals and
@@ -1296,7 +1306,8 @@ live beside it: `mcp-tools.ts` (one run), `mcp-query.ts`, `mcp-state.ts` (states
 `mcp-shared.ts` and the size guard in `mcp-guard.ts`. Results are JSON text. A
 problem with a call is a tool result with `isError`, never a protocol error; sources are limited
 to 200,000 characters and `max_steps` to 10,000,000. Tools that analyze a run take `trace_id` or
-`source` (recorded as a new trace, with `max_steps` and `seed`). Tool descriptions say what each
+`source` (recorded as a new trace, with `max_steps`, `seed` and `input`, the text the program reads,
+SPEC §10.2; a program compared with a trace reads what that trace read unless `input` is given). Tool descriptions say what each
 tool is for and when to use it, and the `initialize` instructions suggest an order. Programs with
 tasks (`mcp-races.ts`): `run_trace` takes `schedule` (`{"policy": "random", "seed", "quantum"}`
 or `{"policy": "round-robin"}`); outcomes of runs that left tasks unfinished carry
@@ -1448,6 +1459,11 @@ other purpose (including inside strings).
 `// expect` is a malformed annotation and fails the file. `TEXT` and `HINT` have trailing whitespace
 removed; a bare `// expect:` expects an empty line.
 
+**Input.** A physical line that holds only `// input:[ TEXT]` (after any indentation) is one line of
+the run's input (SPEC §10.2), in file order, with `TEXT` kept as written; without any, the input is
+empty. The annotation is read by tests and by the studio's gallery, never by the language: to a
+running program it is a comment.
+
 **Output.** The actual lines are the output events' texts joined with `\n`, split on `\n`, each with
 trailing whitespace removed. The expected lines are all `expect:` annotations in file order, wherever
 they appear. The two sequences must be equal.
@@ -1566,6 +1582,12 @@ tabbed panels); the page may scroll vertically, never horizontally.
   that left tasks unfinished says which and what they wait for. Hovering or focusing a line shows its tools, "What led to this?" and "Make this print…",
   over the line's right end; on phones and touch screens they sit under the line at the pen (a tap
   moves the pen there) or under a focused line.
+- **Input** (`panels/ProgramInput.tsx`): the text the program reads with `input()` and
+  `input_lines()` (SPEC §10.2) stands in a box at the top of the console, typed there or taken from
+  a UTF-8 text file (the button, or a drop on the box; at most 1,000,000 characters, as in a trace
+  file). It shows when `readsInput` finds either builtin in the program's bytecode, or when there is
+  an input the program does not read, and says so then; it folds away. An edit of the box records
+  the program again like an edit of the program.
 - **Console line menu**: a right-click, the ContextMenu key or Shift+F10 on a console line opens a
   small menu (`chrome/ContextMenu.tsx`, a WAI-ARIA `menu` in a portal, placed inside the viewport):
   Make this print…, What led to this?, Go to this moment, Copy line. Focus moves to the first item;
@@ -1718,13 +1740,15 @@ tabbed panels); the page may scroll vertically, never horizontally.
   source, uncompressed; programs over 60,000 characters are not linked) with the pen's step
   (`&t=`), making a moment link: opening it records the program and puts the pen at that step, so a
   bug report opens on the bug. A link replays the real run, so during a what-if its step is at most
-  the first edit's, where both futures are still the same. Inside the desktop app the button copies
+  the first edit's, where both futures are still the same. A program's input (SPEC §10.2) follows as
+  `&in=`, encoded like the program and counted with it. Inside the desktop app the button copies
   a `hindsight://` link instead (§13; up to 30,000 characters, past which it suggests saving the
   program as a file), and the single-file build (§11.6) copies the source text. Opening such a link loads
   that program, stores it as the current source and removes the fragment (`history.replaceState`),
   so the link is used once and later edits survive a reload; a link pasted into an open studio
   loads on `hashchange` like an example (it runs only when auto-run is on). The current source and
-  settings persist in `localStorage` (every access wrapped in try/catch).
+  settings persist in `localStorage` (every access wrapped in try/catch), with the program's input
+  beside it (`hindsight:input`).
 - **Trace files**: the Share group's second button opens a menu with "Download trace" (the run on
   display as a `.sighttrace` file, §7.15, named after the program's `// title:` header, else
   `program.sighttrace`, with its what-if edits and the pen) and "Open trace…" (a file input); a
@@ -1736,7 +1760,7 @@ tabbed panels); the page may scroll vertically, never horizontally.
   error-tone notice, and a damaged file leaves the program untouched (`state/trace.ts`,
   `lib/trace-download.ts`, `chrome/TraceMenu.tsx`, `editor/trace-drop.ts`).
 - **Previous program**: only one program is stored, so before a share link, an example, a trace or
-  (in the desktop app) a program file or File > New replaces a program the user wrote, that program is kept as `hindsight:previous-source`. Text that arrived
+  (in the desktop app) a program file or File > New replaces a program the user wrote, that program is kept as `hindsight:previous-source` (its input as `hindsight:previous-input`). Text that arrived
   with a link or an example and has not been edited is not the user's (`hindsight:source-delivered`
   marks it across reloads), so it is never kept: a page that opens two links in a row cannot push
   the user's program out. The copy is read back; if storage refused it, the new program is shown but
@@ -1791,7 +1815,7 @@ src/studio/
   timeline/  StripChart.tsx · Transport.tsx · TapeCounter.tsx · QueryBar.tsx · QueryExamples.tsx ·
              query-examples.ts · SweepBanner.tsx · chart-lab.ts
   panels/    CallStack.tsx · Variables.tsx · ValueTree.tsx · HeapGraph.tsx · Console.tsx ·
-             ConsoleLine.tsx · MakeItSo.tsx · RepairPreviews.tsx · History.tsx
+             ConsoleLine.tsx · ProgramInput.tsx · MakeItSo.tsx · RepairPreviews.tsx · History.tsx
   chrome/    Header.tsx · ExamplePicker.tsx · Settings.tsx · HelpDialog.tsx · Status.tsx ·
              ContextMenu.tsx · Share.tsx
   desktop/   bridge.ts (the contract with the desktop app; hindsight:// links) · connect.ts (§13)
@@ -1827,8 +1851,9 @@ callback.
 - **Runs as data**: a `Recording` cannot cross a thread boundary, so a request carries a
   `RunDescription` instead: `{source, seed, schedule?, maxSteps, edits, length, outcome}`, where
   `edits` is the what-if chain the recording was forked with (`Recording.whatIf.edits`) and
-  `schedule` the task schedule it ran under (absent for round-robin). The worker compiles and
-  records the program again (`record` with the same seed, schedule and step limit) and repeats each fork
+  `schedule` the task schedule it ran under (absent for round-robin), `input` the text it read
+  (absent for none). The worker compiles and
+  records the program again (`record` with the same seed, schedule, input and step limit) and repeats each fork
   request in time order; recording is deterministic, so this is the same run step for step, which
   it checks against `length` and `outcome`. A run the user stopped (`aborted`) cannot be described
   and runs on the main thread. The worker keeps the last run it recorded, so several analyses of
@@ -1886,7 +1911,11 @@ that bundles the core; it is never published from CI.
   remembers the document version it recorded, and lenses and commands use it only while the
   document still has that version (editing hides the lenses until the next save; "fresh" commands
   re-run first). Open in Studio passes the URL to `env.openExternal` as a string, because a `Uri`
-  would percent-encode the fragment's `=` and `&`.
+  would percent-encode the fragment's `=` and `&`. A program's input (SPEC §10.2) is the file
+  `hindsight.inputFile` names, relative to the program's folder; each result remembers the text it
+  read (Open in Studio sends it along), and saving that file or changing the setting drops the
+  result and records again. A file that cannot be read is said in the output channel and gives an
+  empty input.
 - **Build.** `scripts/build.mjs` bundles `src/glue/extension.ts` with esbuild into
   `dist/extension.js` (CommonJS, Node 20; only `vscode` and Node built-ins may stay external, else
   the build fails). `scripts/smoke.mjs` loads that bundle against `scripts/fake-vscode.mjs` and

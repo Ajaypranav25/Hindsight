@@ -40,20 +40,40 @@ export interface Loaded {
   readonly recording?: Recording
   /** The pen saved in a trace file. */
   readonly traceTime?: number
+  /** The text the program reads (`--input`), and the option that names it (for replay hints). */
+  readonly input?: string
+  readonly inputFlag?: string
 }
 
-/** Reads and compiles a file (or opens a trace file), printing diagnostics on failure. */
-export function load(io: CliIO, style: Style, file: string): Loaded | null {
-  if (isTraceFile(file)) return loadTrace(io, style, file)
-  let source: string
+/** A file's text, or null after printing why it cannot be read. */
+function readText(io: CliIO, style: Style, name: string, read: () => string): string | null {
   try {
-    source = io.readFile(file)
+    return read()
   } catch (error) {
     io.stderr(
-      `${style.error('error')}: cannot read '${sanitize(file)}': ${sanitize((error as Error).message)}\n`,
+      `${style.error('error')}: cannot read ${sanitize(name)}: ${sanitize((error as Error).message)}\n`,
     )
     return null
   }
+}
+
+/** The text of `--input PATH` (`-`: standard input), or null after printing why there is none. */
+function readInput(io: CliIO, style: Style, path: string): string | null {
+  if (path !== '-') return readText(io, style, `the input '${path}'`, () => io.readFile(path))
+  return readText(io, style, 'standard input', () => {
+    if (!io.readStdin) throw new Error('it is not available here')
+    return io.readStdin()
+  })
+}
+
+/**
+ * Reads and compiles a file (or opens a trace file), printing diagnostics on failure; with
+ * `inputPath` (`--input`), also reads the text the program will be given.
+ */
+export function load(io: CliIO, style: Style, file: string, inputPath?: string): Loaded | null {
+  if (isTraceFile(file)) return loadTrace(io, style, file)
+  const source = readText(io, style, `'${file}'`, () => io.readFile(file))
+  if (source === null) return null
   const result = compile(source)
   if (!result.ok) {
     for (const diagnostic of result.diagnostics)
@@ -62,7 +82,10 @@ export function load(io: CliIO, style: Style, file: string): Loaded | null {
     io.stderr(`${style.error(`${count} error${count === 1 ? '' : 's'}`)} in ${sanitize(file)}\n`)
     return null
   }
-  return { file, source, program: result.program }
+  if (inputPath === undefined) return { file, source, program: result.program }
+  const input = readInput(io, style, inputPath)
+  if (input === null) return null
+  return { file, source, program: result.program, input, inputFlag: ` --input ${inputPath}` }
 }
 
 export function runCommand(command: Command, io: CliIO): ExitCode {
@@ -85,7 +108,7 @@ export function runCommand(command: Command, io: CliIO): ExitCode {
     case 'replay':
       return replay(io, style, command)
     case 'record': {
-      const loaded = load(io, style, command.file)
+      const loaded = load(io, style, command.file, command.input)
       return loaded ? recordTrace(io, style, loaded, command) : 1
     }
     case 'why':
@@ -93,37 +116,37 @@ export function runCommand(command: Command, io: CliIO): ExitCode {
     case 'test':
       return test(io, style, command.dir)
     case 'whatif': {
-      const loaded = load(io, style, command.file)
+      const loaded = load(io, style, command.file, command.input)
       return loaded ? whatIf(io, style, loaded, command) : 1
     }
     case 'solve': {
-      const loaded = load(io, style, command.file)
+      const loaded = load(io, style, command.file, command.input)
       return loaded ? solve(io, style, loaded, command) : 1
     }
     case 'query': {
-      const loaded = load(io, style, command.file)
+      const loaded = load(io, style, command.file, command.input)
       return loaded ? query(io, style, loaded, command) : 1
     }
     case 'whynot': {
-      const loaded = load(io, style, command.file)
+      const loaded = load(io, style, command.file, command.input)
       return loaded ? whyNotCommand(io, style, loaded, command) : 1
     }
     case 'slice': {
-      const loaded = load(io, style, command.file)
+      const loaded = load(io, style, command.file, command.input)
       return loaded ? slice(io, style, loaded, command) : 1
     }
     case 'repair': {
-      const loaded = load(io, style, command.file)
+      const loaded = load(io, style, command.file, command.input)
       return loaded ? repair(io, style, loaded, command) : 1
     }
     case 'diff':
       return diffCommand(io, command)
     case 'profile': {
-      const loaded = load(io, style, command.file)
+      const loaded = load(io, style, command.file, command.input)
       return loaded ? profileCommand(io, style, loaded, command) : 1
     }
     case 'infer': {
-      const loaded = load(io, style, command.file)
+      const loaded = load(io, style, command.file, command.input)
       return loaded ? inferCommand(io, style, loaded, command) : 1
     }
     case 'races':
@@ -135,13 +158,13 @@ export function runCommand(command: Command, io: CliIO): ExitCode {
 
 function runFile(io: CliIO, style: Style, command: Extract<Command, { kind: 'run' }>): ExitCode {
   const { file, maxSteps, seed, schedule } = command
-  const loaded = load(io, style, file)
+  const loaded = load(io, style, file, command.input)
   if (!loaded) return 1
   // Program output is the program's own: it is passed through raw, like any program's stdout.
   const print = (text: string) => io.stdout(`${text}\n`)
   const result = loaded.recording
     ? replayOutput(loaded.recording, print)
-    : run(loaded.program, { maxSteps, seed, schedule, onOutput: print })
+    : run(loaded.program, { maxSteps, seed, schedule, input: loaded.input, onOutput: print })
   switch (result.outcome.kind) {
     case 'finished':
       noteUnfinished(io, style, result.outcome)
@@ -193,7 +216,7 @@ function replayOutput(recording: Recording, print: (text: string) => void) {
 
 function replay(io: CliIO, style: Style, command: Extract<Command, { kind: 'replay' }>): ExitCode {
   const { file, at, maxSteps, seed, schedule } = command
-  const loaded = load(io, style, file)
+  const loaded = load(io, style, file, command.input)
   if (!loaded) return 1
   const recording = recordingFor(loaded, { maxSteps, seed, schedule })
   const time = Math.min(at ?? loaded.traceTime ?? 0, recording.length)
@@ -393,7 +416,7 @@ function historyLines(
 }
 
 function why(io: CliIO, style: Style, command: Extract<Command, { kind: 'why' }>): ExitCode {
-  const loaded = load(io, style, command.file)
+  const loaded = load(io, style, command.file, command.input)
   if (!loaded) return 1
   const recording = recordingFor(loaded, command)
   const found = findBindings(recording, loaded.source, command.line, command.name)

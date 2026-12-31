@@ -11,6 +11,7 @@ import {
   exploreSchedules,
   type OriginGroup,
   type RaceCandidate,
+  runInput,
   type ScheduleGroup,
   type ScheduleOptions,
   type TaskView,
@@ -19,6 +20,8 @@ import { MAX_QUANTUM } from '../core/tasks-info'
 import {
   type Args,
   clampedArg,
+  INPUT,
+  inputArg,
   integerArg,
   type Json,
   MAX_STEPS,
@@ -103,6 +106,7 @@ export function exploreTool(context: ToolContext): Tool {
           ...SEED,
           description: "Seed of the program's random() for every run (default 42)",
         },
+        input: INPUT,
       },
       [],
     ),
@@ -119,6 +123,7 @@ function explore(context: ToolContext, args: Args): Json {
     quantum: integerArg(args, 'quantum', DEFAULT_QUANTUM, 1, MAX_QUANTUM),
     maxSteps:
       args.max_steps === undefined ? undefined : integerArg(args, 'max_steps', 1, 1, 10_000_000),
+    input: inputArg(args) ?? runInput(base.recording),
     programSeed: typeof args.program_seed === 'number' ? Math.trunc(args.program_seed) : undefined,
   })
   const traces = new Map<ScheduleGroup, string>()

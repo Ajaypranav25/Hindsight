@@ -64,6 +64,13 @@ describe('analyze', () => {
     expect(problem!.message).toContain('\nhint: ')
   })
 
+  test('gives the program its input', async () => {
+    const analysis = await analyze('for line in input_lines() { print(line) }\n', { input: 'a\nb' })
+
+    if (analysis.kind !== 'recorded') throw new Error(analysis.kind)
+    expect(analysis.recording.outputs.map((o) => o.text)).toEqual(['a', 'b'])
+  })
+
   test('stops at the step budget', async () => {
     const analysis = await analyze('while true {\n}\n', { maxSteps: 500 })
 

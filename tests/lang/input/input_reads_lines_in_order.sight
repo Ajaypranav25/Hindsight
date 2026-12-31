@@ -1,0 +1,10 @@
+// input: Ada
+// input:   two spaces before this
+// input:
+// input: last
+print(input()) // expect: Ada
+print(repr(input())) // expect: "  two spaces before this"
+print(repr(input())) // expect: ""
+print(input()) // expect: last
+print(input()) // expect: nil
+print(input()) // expect: nil

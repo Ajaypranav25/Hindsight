@@ -222,8 +222,8 @@ describe('checkSource: output', () => {
     // Assert
     expect(CONFORMANCE_MAX_STEPS).toBe(5_000_000)
     expect(CONFORMANCE_SEED).toBe(42)
-    expect(api.runCalls).toEqual([{ maxSteps: 5_000_000, seed: 42 }])
-    expect(api.recordCalls).toEqual([{ maxSteps: 5_000_000, seed: 42 }])
+    expect(api.runCalls).toEqual([{ maxSteps: 5_000_000, seed: 42, input: '' }])
+    expect(api.recordCalls).toEqual([{ maxSteps: 5_000_000, seed: 42, input: '' }])
   })
 
   test('a bare expect matches an empty printed line', () => {

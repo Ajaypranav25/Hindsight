@@ -17,10 +17,11 @@ import {
   type ScheduleOptions,
 } from './api-types'
 import type { Program } from './bytecode'
-import { replayAccess } from './recorder'
+import { replayAccess, runInput } from './recorder'
 import { LineIndex } from './span'
 import { normalSchedule } from './tasks-info'
 import {
+  MAX_TRACE_INPUT_LENGTH,
   MAX_TRACE_SOURCE_LENGTH,
   MAX_TRACE_STEPS,
   TRACE_FORMAT,
@@ -64,6 +65,9 @@ export function traceBundle(input: TraceBundleInput): TraceBundleResult {
   const source = recording.program.source
   if (source.length > MAX_TRACE_SOURCE_LENGTH)
     return { ok: false, error: 'the program is too long to save as a trace' }
+  const text = runInput(recording)
+  if (text.length > MAX_TRACE_INPUT_LENGTH)
+    return { ok: false, error: 'the input is too long to save as a trace' }
   const base = recording.whatIf === null ? recording : (input.base ?? recording)
   const maxSteps = stepLimitOf(base)
   const forkMaxSteps = recording.whatIf === null ? null : stepLimitOf(recording)
@@ -82,6 +86,7 @@ export function traceBundle(input: TraceBundleInput): TraceBundleResult {
     source,
     seed: replayAccess(recording)?.core.seed ?? DEFAULT_SEED,
     ...scheduleField(normalSchedule(replayAccess(recording)?.core.taskSchedule)),
+    ...(text === '' ? {} : { input: text }),
     maxSteps,
     edits: recording.whatIf?.edits ?? [],
     forkMaxSteps,
@@ -196,6 +201,7 @@ export function replayTrace(deps: TraceDeps, bundle: TraceBundle): TraceReplay {
     maxSteps: bundle.maxSteps,
     seed: bundle.seed,
     schedule: bundle.schedule,
+    input: bundle.input,
   })
   let recording = base
   for (const [index, timed] of bundle.edits.entries()) {
@@ -228,6 +234,7 @@ export async function replayTraceAsync(
     maxSteps: bundle.maxSteps,
     seed: bundle.seed,
     schedule: bundle.schedule,
+    input: bundle.input,
     ...slicing,
   })
   if (signal?.aborted) return ABORTED

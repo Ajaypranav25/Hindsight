@@ -1,3 +1,4 @@
+import { annotatedInput } from '../conformance/annotations'
 import type { Example, PenPosition } from './state/types'
 
 function parsePen(text: string | undefined): PenPosition {
@@ -10,13 +11,14 @@ function parsePen(text: string | undefined): PenPosition {
 
 /**
  * Reads an example's header comments: `// title:`, `// summary:`, and optionally `// outcome: error`
- * and `// pen: start | end | peak | <fraction>`. The id is the file name without its numeric
- * prefix and extension.
+ * and `// pen: start | end | peak | <fraction>`; its `// input:` lines are the program's input. The id is the
+ * file name without its numeric prefix and extension.
  */
 export function parseExample(path: string, source: string): Example {
   const file = path.split('/').pop() ?? path
   const id = file.replace(/\.sight$/, '').replace(/^\d+-/, '')
   const header = (key: string) => source.match(new RegExp(`^// ${key}:\\s*(.+)$`, 'm'))?.[1]?.trim()
+  const input = annotatedInput(source)
   return {
     id,
     title: header('title') ?? id,
@@ -24,6 +26,7 @@ export function parseExample(path: string, source: string): Example {
     source,
     outcome: header('outcome') === 'error' ? 'error' : 'finished',
     pen: parsePen(header('pen')),
+    ...(input === '' ? {} : { input }),
   }
 }
 

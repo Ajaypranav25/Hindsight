@@ -13,6 +13,8 @@ export const MAX_TRACE_FILE_BYTES = 32 * 1024 * 1024
 export const MAX_TRACE_PAYLOAD_BYTES = 64 * 1024 * 1024
 /** Programs above this many characters are not stored (the MCP server's limit). */
 export const MAX_TRACE_SOURCE_LENGTH = 200_000
+/** Inputs above this many characters are not stored. */
+export const MAX_TRACE_INPUT_LENGTH = 1_000_000
 /** The highest step limit a trace may ask for (the MCP server's cap). */
 export const MAX_TRACE_STEPS = 10_000_000
 /** The most what-if edits a trace replays (each one records a new future). */
@@ -46,6 +48,11 @@ export interface TraceBundle {
    * too (format version 1 either way); else the random policy with its quantum and seed.
    */
   readonly schedule?: ScheduleOptions
+  /**
+   * The text the program read (SPEC §10.2): absent when it was given none, which files written
+   * before programs could read input mean too.
+   */
+  readonly input?: string
   /** The real run's step limit. */
   readonly maxSteps: number
   /** The what-if chain, oldest first: each is a fork request on the run the previous one made. */

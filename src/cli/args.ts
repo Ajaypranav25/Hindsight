@@ -16,6 +16,8 @@ export type Command =
       readonly kind: 'run'
       readonly file: string
       readonly maxSteps: number
+      /** `--input`: the file the program reads (`-`: standard input); undefined for none. */
+      readonly input?: string
       readonly seed: number
       /** `--schedule random`: how tasks interleave (undefined: round-robin). */
       readonly schedule?: ScheduleOptions
@@ -28,6 +30,7 @@ export type Command =
       /** null: the pen saved in a trace file. */
       readonly at: number | null
       readonly maxSteps: number
+      readonly input?: string
       readonly seed: number
       readonly schedule?: ScheduleOptions
     }
@@ -37,6 +40,7 @@ export type Command =
       /** The trace file to write; null: FILE with the `.sighttrace` extension. */
       readonly out: string | null
       readonly maxSteps: number
+      readonly input?: string
       readonly seed: number
       readonly schedule?: ScheduleOptions
     }
@@ -46,6 +50,7 @@ export type Command =
       readonly line: number
       readonly name: string
       readonly maxSteps: number
+      readonly input?: string
       readonly seed: number
     }
   | { readonly kind: 'test'; readonly dir: string }
@@ -62,6 +67,7 @@ export type Command =
       /** Every value of a sweep (`NAME=1..20`, `NAME=1, 5, 9`); one value otherwise. */
       readonly values: readonly EditValue[]
       readonly maxSteps: number
+      readonly input?: string
       readonly seed: number
     }
   | {
@@ -75,6 +81,7 @@ export type Command =
       /** `--llm`: a model answers after the contracts, before a person (ARCHITECTURE §9.2). */
       readonly llm: LlmArgs | null
       readonly maxSteps: number
+      readonly input?: string
       readonly seed: number
     }
   | {
@@ -85,6 +92,7 @@ export type Command =
         | { readonly kind: 'output'; readonly line: number | null; readonly text: string }
         | { readonly kind: 'no-error' }
       readonly maxSteps: number
+      readonly input?: string
       readonly seed: number
     }
   | {
@@ -93,6 +101,7 @@ export type Command =
       readonly text: string
       readonly limit: number
       readonly maxSteps: number
+      readonly input?: string
       readonly seed: number
     }
   | {
@@ -100,6 +109,7 @@ export type Command =
       readonly file: string
       readonly line: number
       readonly maxSteps: number
+      readonly input?: string
       readonly seed: number
     }
   | {
@@ -108,6 +118,7 @@ export type Command =
       /** The step to slice from; null: the crash, else the last output line. */
       readonly at: number | null
       readonly maxSteps: number
+      readonly input?: string
       readonly seed: number
     }
   | {
@@ -118,6 +129,7 @@ export type Command =
       /** `--apply N`: write the Nth verified AI candidate to the file. */
       readonly apply: number | null
       readonly maxSteps: number
+      readonly input?: string
       readonly seed: number
     }
   | {
@@ -129,6 +141,7 @@ export type Command =
       readonly set: { readonly name: string; readonly value: string } | null
       readonly limit: number
       readonly maxSteps: number
+      readonly input?: string
       readonly seed: number
     }
   | {
@@ -141,6 +154,7 @@ export type Command =
       /** Print folded stacks (flame graph input) instead of tables. */
       readonly folded: boolean
       readonly maxSteps: number
+      readonly input?: string
       readonly seed: number
     }
   | {
@@ -151,6 +165,7 @@ export type Command =
       /** Insert the suggested clauses into the file's function headers. */
       readonly write: boolean
       readonly maxSteps: number
+      readonly input?: string
       readonly seed: number
     }
   | {
@@ -161,6 +176,7 @@ export type Command =
       readonly seed: number
       readonly quantum: number
       readonly maxSteps: number
+      readonly input?: string
     }
   | { readonly kind: 'mcp' }
 
@@ -217,14 +233,18 @@ Usage:
   hindsight mcp                                    serve the debugger to AI agents (MCP over stdio)
   hindsight --help | --version
 
+Every command that runs FILE also takes --input TEXTFILE: what input() and input_lines() read
+(--input - reads standard input). Without it, a program that asks for input finds none.
+
 run, replay, why, whynot, slice and query also take a .sighttrace file in place of FILE: it brings
-its own step limit, seed and what-if edits (replay without --at shows the saved step).
+its own input, step limit, seed and what-if edits (replay without --at shows the saved step).
 
 AI assistance is off unless --llm is given (README: AI assistance). --llm uses ANTHROPIC_API_KEY;
 --llm=openai an OpenAI-compatible server at HINDSIGHT_LLM_BASE_URL (Ollama: http://localhost:11434/v1).
 Also: --llm-model NAME (or HINDSIGHT_LLM_MODEL), --llm-max-calls N (default 40).`
 
 const VALUE_FLAGS = new Set([
+  '--input',
   '--max-steps',
   '--seed',
   '--at',
@@ -266,15 +286,21 @@ const SWITCHES = new Set([
 /** What each command accepts: its options, and how many arguments may follow its name. */
 const COMMANDS: ReadonlyMap<string, { readonly flags: readonly string[]; readonly arity: number }> =
   new Map([
-    ['run', { flags: ['--max-steps', '--seed', ...SCHEDULE_FLAGS], arity: 1 }],
+    ['run', { flags: ['--input', '--max-steps', '--seed', ...SCHEDULE_FLAGS], arity: 1 }],
     ['check', { flags: [], arity: 1 }],
     ['disasm', { flags: [], arity: 1 }],
-    ['replay', { flags: ['--at', '--max-steps', '--seed', ...SCHEDULE_FLAGS], arity: 1 }],
-    ['record', { flags: ['--out', '--max-steps', '--seed', ...SCHEDULE_FLAGS], arity: 1 }],
-    ['why', { flags: ['--line', '--name', '--max-steps', '--seed'], arity: 1 }],
+    [
+      'replay',
+      { flags: ['--at', '--input', '--max-steps', '--seed', ...SCHEDULE_FLAGS], arity: 1 },
+    ],
+    [
+      'record',
+      { flags: ['--out', '--input', '--max-steps', '--seed', ...SCHEDULE_FLAGS], arity: 1 },
+    ],
+    ['why', { flags: ['--line', '--name', '--input', '--max-steps', '--seed'], arity: 1 }],
     ['test', { flags: [], arity: 1 }],
     ['repl', { flags: ['--seed'], arity: 0 }],
-    ['whatif', { flags: ['--at', '--set', '--max-steps', '--seed'], arity: 1 }],
+    ['whatif', { flags: ['--at', '--set', '--input', '--max-steps', '--seed'], arity: 1 }],
     [
       'debug',
       {
@@ -282,6 +308,7 @@ const COMMANDS: ReadonlyMap<string, { readonly flags: readonly string[]; readonl
           '--strategy',
           '--no-auto',
           '--no-ask',
+          '--input',
           '--max-steps',
           '--seed',
           ...LLM_FLAGS,
@@ -290,15 +317,21 @@ const COMMANDS: ReadonlyMap<string, { readonly flags: readonly string[]; readonl
         arity: 1,
       },
     ],
-    ['solve', { flags: ['--want', '--output', '--no-crash', '--max-steps', '--seed'], arity: 1 }],
-    ['query', { flags: ['--limit', '--max-steps', '--seed'], arity: 2 }],
-    ['whynot', { flags: ['--line', '--max-steps', '--seed'], arity: 1 }],
-    ['slice', { flags: ['--at', '--max-steps', '--seed'], arity: 1 }],
-    ['repair', { flags: ['--max-steps', '--seed', ...LLM_FLAGS, '--apply'], arity: 1 }],
-    ['diff', { flags: ['--set', '--limit', '--max-steps', '--seed'], arity: 2 }],
-    ['profile', { flags: ['--top', '--lines', '--folded', '--max-steps', '--seed'], arity: 1 }],
-    ['infer', { flags: ['--fn', '--write', '--max-steps', '--seed'], arity: 1 }],
-    ['races', { flags: ['--runs', '--seed', '--quantum', '--max-steps'], arity: 1 }],
+    [
+      'solve',
+      { flags: ['--want', '--output', '--no-crash', '--input', '--max-steps', '--seed'], arity: 1 },
+    ],
+    ['query', { flags: ['--limit', '--input', '--max-steps', '--seed'], arity: 2 }],
+    ['whynot', { flags: ['--line', '--input', '--max-steps', '--seed'], arity: 1 }],
+    ['slice', { flags: ['--at', '--input', '--max-steps', '--seed'], arity: 1 }],
+    ['repair', { flags: ['--input', '--max-steps', '--seed', ...LLM_FLAGS, '--apply'], arity: 1 }],
+    ['diff', { flags: ['--set', '--limit', '--input', '--max-steps', '--seed'], arity: 2 }],
+    [
+      'profile',
+      { flags: ['--top', '--lines', '--folded', '--input', '--max-steps', '--seed'], arity: 1 },
+    ],
+    ['infer', { flags: ['--fn', '--write', '--input', '--max-steps', '--seed'], arity: 1 }],
+    ['races', { flags: ['--runs', '--seed', '--quantum', '--input', '--max-steps'], arity: 1 }],
     ['mcp', { flags: [], arity: 0 }],
   ])
 
@@ -371,8 +404,8 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
   if (argv[0] === '--version' || argv[0] === '-v') return { ok: true, command: { kind: 'version' } }
   const parts = split(argv)
   if (typeof parts === 'string') return { ok: false, error: parts }
-  const { positional, flags } = parts
-  const name = positional[0] ?? ''
+  const { flags } = parts
+  const name = parts.positional[0] ?? ''
   const problem = unexpected(name, parts) ?? traceProblem(name, parts)
   if (problem !== null) return { ok: false, error: problem }
   const maxSteps = integerFlag(flags, '--max-steps', DEFAULT_MAX_STEPS, 1)
@@ -380,6 +413,21 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
   if (typeof maxSteps === 'string') return { ok: false, error: maxSteps }
   if (typeof seed === 'string') return { ok: false, error: seed }
 
+  const input = flags.get('--input')
+  if (input === '') return { ok: false, error: "option '--input' needs a file name" }
+  const parsed = parseCommand(name, parts, maxSteps, seed)
+  // Only commands that record a program accept --input (see COMMANDS), and they all carry it alike.
+  if (!parsed.ok || input === undefined) return parsed
+  if (parsed.command.kind === 'debug' && input === '-')
+    return {
+      ok: false,
+      error: "'debug' reads your answers from standard input: give --input a file",
+    }
+  return { ok: true, command: { ...parsed.command, input } as Command }
+}
+
+function parseCommand(name: string, parts: Split, maxSteps: number, seed: number): ParsedArgs {
+  const { positional, flags } = parts
   const schedule = name === 'races' ? undefined : scheduleFlags(flags)
   if (typeof schedule === 'string') return { ok: false, error: schedule }
 
@@ -508,9 +556,9 @@ function traceProblem(command: string, parts: Split): string | null {
   if (file === undefined || !isTraceFile(file)) return null
   if (!TRACE_COMMANDS.has(command))
     return `'${command}' takes a .sight program, not a trace file (trace files work with run, replay, why, whynot, slice and query)`
-  for (const flag of ['--max-steps', '--seed', ...SCHEDULE_FLAGS]) {
+  for (const flag of ['--input', '--max-steps', '--seed', ...SCHEDULE_FLAGS]) {
     if (parts.flags.has(flag))
-      return `a trace file brings its own step limit, seed and schedule: drop ${flag}`
+      return `a trace file brings its own input, step limit, seed and schedule: drop ${flag}`
   }
   return null
 }

@@ -118,6 +118,9 @@ export type {
   TemplateKind,
 } from './infer'
 export { clauseTexts, insertContracts, withContracts } from './infer'
+export { inputLines } from './input-text'
+export { readsInput } from './reads-input'
+export { runInput } from './recorder'
 export * from './trace-file'
 export type { StepWindow, TraceCheckpoints, TraceFingerprint } from './trace-hash'
 export { fingerprintRecording } from './trace-hash'
@@ -186,6 +189,7 @@ export function run(program: Program, options: RunOptions = {}): RunResult {
     libraryProtos: runtime.libraryProtos,
     seed: options.seed ?? DEFAULT_SEED,
     schedule: options.schedule,
+    input: options.input,
   })
   const outputs: OutputEvent[] = []
   vm.hooks = outputHooks(outputs, options.onOutput)
