@@ -131,6 +131,24 @@ print(report(3))
     expect(again.outcome.kind).toBe('finished')
   })
 
+  test('leaves out calls that read the input, which is read only once', () => {
+    // Arrange
+    const source = `fn ask() { input() }
+fn rest() { input_lines() }
+fn double(x) { x * 2 }
+fn report() { [ask(), rest(), double(2)] }
+print(report())
+`
+
+    // Act
+    const { tree, state } = interview(source, ['wrong', 'right', 'right', 'right'])
+    const texts = answerAssertions(tree, state).map((entry) => entry.text)
+
+    // Assert
+    expect(state.judgments.filter((judgment) => judgment.answer === 'right')).toHaveLength(3)
+    expect(texts).toEqual(['assert(double(2) == 4)'])
+  })
+
   test('leaves out calls that print or use the generator, which a replay would change', () => {
     // Arrange: an inserted assert(roll() == …) would draw the first number and shift the rest.
     const source = `fn roll() { random_int(1, 1000) }

@@ -7,6 +7,7 @@ import { NATIVE_NAMES, type NativeName } from './builtin-names'
 import { InternalError } from './diagnostics'
 import type { NativeSpec, NativeTable } from './natives-args'
 import { CORE_NATIVES } from './natives-core'
+import { INPUT_NATIVES } from './natives-input'
 import { LIST_NATIVES } from './natives-lists'
 import { MATH_NATIVES } from './natives-math'
 import { RECORD_NATIVES } from './natives-records'
@@ -23,6 +24,7 @@ const TABLE: NativeTable = {
   ...STRING_NATIVES,
   ...MATH_NATIVES,
   ...TASK_NATIVES,
+  ...INPUT_NATIVES,
 }
 
 export function createNatives(): Value[] {

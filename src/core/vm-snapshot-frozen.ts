@@ -186,6 +186,7 @@ export interface MachineScalars {
   readonly nextObjectId: number
   readonly nextFrameUid: number
   readonly rngState: number
+  readonly inputLine: number
   readonly allocated: number
   readonly scanned: number
   readonly status: VMStatus

@@ -84,6 +84,8 @@ export interface RunOptions {
   readonly onOutput?: (text: string) => void
   /** How tasks interleave. Default round-robin. */
   readonly schedule?: ScheduleOptions
+  /** The text `input()` and `input_lines()` read, line by line (SPEC §10.2). Default none. */
+  readonly input?: string
 }
 
 export interface RunResult {
@@ -403,6 +405,8 @@ export interface RecordOptions {
   readonly heapLimit?: number
   /** How tasks interleave. Default round-robin. */
   readonly schedule?: ScheduleOptions
+  /** The text `input()` and `input_lines()` read, line by line (SPEC §10.2). Default none. */
+  readonly input?: string
 }
 
 export interface AsyncRecordOptions extends RecordOptions {

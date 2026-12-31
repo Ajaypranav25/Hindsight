@@ -341,7 +341,8 @@ Stack effects are written `( before -- after )`, top of stack on the right.
 
 `stack`, `frames` (`{closure, ip, base, uid}`), `openCells` (sorted by stack index), `globals`
 (insertion order = definition order), `time` (steps executed), `nextObjectId`, `nextFrameUid` (the
-script frame is uid 1), the generator state (SPEC §10.3), `allocated` (units charged against the
+script frame is uid 1), the generator state (SPEC §10.3), `inputLine` (how many lines of the run's
+input were read, SPEC §10.2), `allocated` (units charged against the
 allocation budget, SPEC §10.5; it only grows), `scanned` (elements visited within single steps
 without allocating, reported by natives through `NativeContext.scan` and by `==` on containers; it
 only grows), `status`, `error`, and the task state of §6.11 (`tasks`, `current`, the scheduler's
@@ -349,7 +350,7 @@ generator and next preemption). `VM.work` is `time + allocated + scanned`: the c
 run so far, which the recorder's snapshot cadence measures distances in (§7.1.4). Besides the
 record, the machine keeps the write-barrier state of §6.8 (base snapshot, change log).
 
-`createVM(program, { builtins, libraryProtos, seed })` (exported from `vm.ts`) returns a `VM`
+`createVM(program, { builtins, libraryProtos, seed, schedule, input })` (exported from `vm.ts`) returns a `VM`
 (`runtime-types.ts`). The VM receives the builtins and library protos from `library.ts` via
 `index.ts`; it never builds them itself. `protoById(id)` looks up library protos below
 `program.firstProtoId` and program protos from it.
@@ -381,7 +382,7 @@ record, the machine keeps the write-barrier state of §6.8 (base snapshot, chang
 numbers), implementing SPEC §9.1–9.2 exactly. A native receives `(ctx: NativeContext, args)`; the
 context (`runtime-types.ts`) offers output, allocation helpers that assign ids and record `alloc`
 events, mutation helpers that perform list/record changes and record their events (§6.7), the
-generator, the current time, `scan(units)` (elements visited without allocating: a sort reports
+generator, the run's input, the current time, `scan(units)` (elements visited without allocating: a sort reports
 `n·⌈log2 n⌉` comparisons, `index_of`, `contains` and `min`/`max` the items they visited, string
 searches one unit per 16 code units), and `fail(code, message, hint?)`. Natives never call back into user
 code and check SPEC §10.5 size limits before building results.
@@ -658,6 +659,11 @@ floor(r · quantum)` after every switch decision. `policy` and `quantum` are VM 
     between tasks is logged once (`StepColumns.switchTimes`/`switchStates`: the first step after
     it and whether the task left runnable, blocked or done; a second continuation over logged
     times adds nothing); `taskSwitches()` lists them with the tasks before and after.
+11. **Input** (SPEC §10.2): `options.input` is the text the program reads. Like the seed it belongs
+    to the run's description, not to its events: `RecordingCore.input` is handed to every VM that
+    replays, extends or forks the run, the place reached in it is a scalar of each snapshot, and
+    everything that records a run again elsewhere (trace files §7.15, moment links and the analysis
+    worker §11.7, repairs §7.12, contract inference §7.17) carries it along.
 
 ### 7.2 Navigator (`navigator*.ts`)
 
@@ -862,7 +868,8 @@ code is wrong. It is built only on the public `Recording` API.
   call a person judged right (not automatic, not remembered) as `assert(f(args) == result)` in
   Hindsight source, when it can be replayed anywhere: `f` is declared at the top level and
   captures nothing, neither its code nor the functions created in it nor any top-level function
-  they name (followed transitively) prints, uses the generator (`random`, `random_int`, `seed`)
+  they name (followed transitively) prints, uses the generator (`random`, `random_int`, `seed`),
+  reads the input (`input`, `input_lines`)
   or reads a global other than a top-level `fn` (a global variable may not exist yet where the
   assertions go, or hold another value), the call changed nothing outside itself (and its changes
   could all be read), and the arguments and result are plain data (numbers, strings,

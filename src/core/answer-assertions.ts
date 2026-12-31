@@ -20,13 +20,20 @@ import { formatLiteral } from './literal'
 import { parse } from './parser'
 import { isKeyword } from './tokens'
 
-/** The longest argument or result text an assertion is written with. */
 /**
- * Builtins a replayed call must not use: printing adds output, and the generator would hand out
- * different numbers (and shift every later one) where the assertion runs.
+ * Builtins a replayed call must not use: printing adds output, and the generator and the input
+ * would hand out different values (and shift every later one) where the assertion runs.
  */
-const UNREPEATABLE: ReadonlySet<string> = new Set(['print', 'random', 'random_int', 'seed'])
+const UNREPEATABLE: ReadonlySet<string> = new Set([
+  'print',
+  'random',
+  'random_int',
+  'seed',
+  'input',
+  'input_lines',
+])
 
+/** The longest argument or result text an assertion is written with. */
 const MAX_TEXT = 200
 /** Lists and records nested deeper than this are not written out. */
 const MAX_NESTING = 8

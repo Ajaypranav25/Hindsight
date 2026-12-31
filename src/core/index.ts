@@ -186,6 +186,7 @@ export function run(program: Program, options: RunOptions = {}): RunResult {
     libraryProtos: runtime.libraryProtos,
     seed: options.seed ?? DEFAULT_SEED,
     schedule: options.schedule,
+    input: options.input,
   })
   const outputs: OutputEvent[] = []
   vm.hooks = outputHooks(outputs, options.onOutput)

@@ -77,12 +77,14 @@ function newVM(
   runtime: RuntimeDeps,
   seed: number,
   taskSchedule: ScheduleOptions | undefined,
+  input: string,
 ): VM {
   return runtime.createVM(program, {
     builtins: runtime.builtins,
     libraryProtos: runtime.libraryProtos,
     seed,
     schedule: taskSchedule,
+    input,
   })
 }
 
@@ -99,13 +101,15 @@ export function startSession(
   const allocs = new AllocTimes()
   const sink = new TraceSink(events, allocs, [], 0)
   const taskSchedule = normalSchedule(options.schedule)
-  const vm = newVM(program, runtime, seed, taskSchedule)
+  const input = options.input ?? ''
+  const vm = newVM(program, runtime, seed, taskSchedule, input)
   vm.hooks = sink
   return new RecordingSession({
     program,
     runtime,
     seed,
     taskSchedule,
+    input,
     heapLimit: options.heapLimit ?? DEFAULT_HEAP_LIMIT,
     steps: new StepColumns(),
     events,
@@ -131,7 +135,7 @@ function extensionSession(
   }
   const extra = stepLimit(extraSteps, 0)
   const sink = new TraceSink(core.events, core.allocs, core.outputs.slice(), core.eventCount)
-  const vm = newVM(core.program, core.runtime, core.seed, core.taskSchedule)
+  const vm = newVM(core.program, core.runtime, core.seed, core.taskSchedule, core.input)
   vm.restore(snapshot)
   vm.hooks = sink
   return new RecordingSession({
@@ -139,6 +143,7 @@ function extensionSession(
     runtime: core.runtime,
     seed: core.seed,
     taskSchedule: core.taskSchedule,
+    input: core.input,
     heapLimit: options.heapLimit ?? core.heapLimit,
     steps: core.steps,
     events: core.events,
@@ -180,6 +185,7 @@ class RecordedRun implements Recording {
       core.runtime,
       core.seed,
       core.taskSchedule,
+      core.input,
       core.schedule,
     )
   }
@@ -341,8 +347,8 @@ class RecordedRun implements Recording {
 
   /** A replay VM positioner of its own, for scans that must not disturb `stateAt` (tools only). */
   newSeeker(): Seeker {
-    const { program, runtime, seed, taskSchedule, schedule } = this.core
-    return new Seeker(program, runtime, seed, taskSchedule, schedule)
+    const { program, runtime, seed, taskSchedule, input, schedule } = this.core
+    return new Seeker(program, runtime, seed, taskSchedule, input, schedule)
   }
 
   get protoTable(): ProtoTable {

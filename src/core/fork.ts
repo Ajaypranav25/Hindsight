@@ -56,6 +56,7 @@ export function prepareFork(
     runtime: core.runtime,
     seed: core.seed,
     taskSchedule: core.taskSchedule,
+    input: core.input,
     heapLimit: options.heapLimit ?? core.heapLimit,
     steps: core.steps.copyPrefix(time),
     events: sink.events,
@@ -102,6 +103,7 @@ function positionedVM(core: RecordingCore, time: number): VM {
     libraryProtos: runtime.libraryProtos,
     seed: core.seed,
     schedule: core.taskSchedule,
+    input: core.input,
   })
   vm.restore(core.schedule.latestAtOrBefore(time).snapshot)
   vm.runUntil(time)

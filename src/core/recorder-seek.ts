@@ -16,6 +16,7 @@ export class Seeker {
     private readonly runtime: RuntimeDeps,
     private readonly seed: number,
     private readonly taskSchedule: ScheduleOptions | undefined,
+    private readonly input: string,
     private readonly schedule: SnapshotSchedule,
   ) {}
 
@@ -29,6 +30,7 @@ export class Seeker {
         libraryProtos: this.runtime.libraryProtos,
         seed: this.seed,
         schedule: this.taskSchedule,
+        input: this.input,
       })
       this.vm = vm
     }

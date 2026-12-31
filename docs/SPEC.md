@@ -799,6 +799,8 @@ fixed by `src/core/builtin-names.ts`.
 | `wait(t)`                                     | 1     | 1: `a task`; the calling task itself: **R019** `'wait' cannot wait for the task that calls it`                                                                                                                                              | the task's result (what its function returned); blocks until the task is done                                                           |
 | `yield()`                                     | 0     | —                                                                                                                                                                                                                                           | `nil`; lets the next runnable task run (§10.6)                                                                                          |
 | `current_task()`                              | 0     | —                                                                                                                                                                                                                                           | the running task's handle (`<task 1: main>` in the main task)                                                                           |
+| `input()`                                     | 0     | —                                                                                                                                                                                                                                           | the next line of the run's input, or `nil` when every line has been read (§10.2)                                                        |
+| `input_lines()`                               | 0     | —                                                                                                                                                                                                                                           | a new list of the input lines not read yet, in order; none are left afterwards (§10.2)                                                  |
 
 ### 9.3 Library functions
 
@@ -839,15 +841,29 @@ A **step** is the execution of one VM instruction. A run is a sequence of steps 
 the run ends. If step `k` raises a runtime error, the run ends with `N = k`: time `N` is the state
 just before the failing instruction, so the operands that caused the error are still visible.
 
-### 10.2 Output
+### 10.2 Output and input
 
 `print` produces one **output event** per call: the text (no trailing newline; it may contain
 newlines) and the time of the step that executed the call. The text is visible in every state after
 that time.
 
+A run may be given an **input**: a text chosen by the host before the run starts, empty when it
+gives none. The program reads it by lines:
+
+- Lines end at `\n`, `\r\n` or `\r`, and a line's text does not include its terminator. A terminator
+  at the very end of the input does not begin another line, so `"a\nb"` and `"a\nb\n"` both hold
+  two lines, `"\n"` holds one empty line, and an empty input holds none. A byte-order mark (U+FEFF)
+  at the start is ignored.
+- `input()` returns the next line as a string, or `nil` when none is left. `input_lines()` returns
+  the lines that are left as a list. Reading moves the run's place in its input, which is part of
+  the VM state, so every line is read once, in order; tasks share one place.
+- Reading never waits: a run cannot ask for more input than it was given. `input()` takes no prompt;
+  `print` one first if it should appear in the output.
+
 ### 10.3 Determinism and the random generator
 
-Running the same program with the same seed produces the same steps, output and states. The only
+Running the same program with the same seed and the same input (§10.2) produces the same steps,
+output and states. The only
 source of randomness is the VM's generator, whose state is part of the VM state:
 
 - The state is an unsigned 32-bit integer. A run starts with state `ToUint32(seed)` (JavaScript
@@ -865,9 +881,9 @@ source of randomness is the VM's generator, whose state is part of the VM state:
 - `random_int(lo, hi)` is `lo + floor(random() * (hi - lo + 1))`, using exactly one draw.
 
 Programs with tasks also depend on the schedule (§10.6), which is chosen by the host; the same
-program, seed and schedule produce the same run.
+program, seed, input and schedule produce the same run.
 
-There is no clock, input or I/O besides `print`. The absolute values returned by `steps()` and the
+There is no clock, and no I/O besides `print`, `input` and `input_lines`. The absolute values returned by `steps()` and the
 last digits of `sin`, `cos`, `log`, `atan2` and non-integer `**` results are implementation-defined;
 conformance tests must not print them.
 

@@ -71,6 +71,14 @@ export class MachineContext implements NativeContext {
     this.machine.reseed(n)
   }
 
+  nextInputLine(): string | null {
+    return this.machine.nextInputLine()
+  }
+
+  restOfInput(): string[] {
+    return this.machine.restOfInput()
+  }
+
   fail(code: RuntimeErrorCode, message: string, hint?: string): never {
     throw new VMFailure(code, message, hint)
   }
