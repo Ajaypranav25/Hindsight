@@ -6,7 +6,7 @@ import * as vscode from 'vscode'
 import { LANGUAGE_ID } from '../view'
 import { registerCommands } from './commands'
 import { Highlights, LensProvider } from './presenters'
-import { Runs } from './runs'
+import { inputFileOf, Runs } from './runs'
 
 const isSight = (document: vscode.TextDocument) => document.languageId === LANGUAGE_ID
 
@@ -25,6 +25,13 @@ export function activate(context: vscode.ExtensionContext): void {
     if (isSight(document) && setting(document, 'runOnSave', true)) runs.schedule(document)
   }
 
+  /** Drops a run that another input made out of date, and records again if saves would. */
+  const runAgain = (document: vscode.TextDocument) => {
+    runs.forget(document)
+    lenses.refresh()
+    runIfWanted(document)
+  }
+
   context.subscriptions.push(
     output,
     diagnostics,
@@ -34,7 +41,13 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.languages.registerCodeLensProvider({ language: LANGUAGE_ID }, lenses),
     ...registerCommands({ runs, highlights, output }),
     vscode.workspace.onDidOpenTextDocument(runIfWanted),
-    vscode.workspace.onDidSaveTextDocument(runIfWanted),
+    vscode.workspace.onDidSaveTextDocument((saved) => {
+      runIfWanted(saved)
+      // Programs that read the saved file have another run now.
+      for (const document of vscode.workspace.textDocuments)
+        if (isSight(document) && inputFileOf(document)?.toString() === saved.uri.toString())
+          runAgain(document)
+    }),
     vscode.workspace.onDidCloseTextDocument((document) => {
       if (isSight(document)) runs.forget(document)
     }),
@@ -44,6 +57,9 @@ export function activate(context: vscode.ExtensionContext): void {
     }),
     vscode.workspace.onDidChangeConfiguration((event) => {
       if (event.affectsConfiguration('hindsight')) lenses.refresh()
+      for (const document of vscode.workspace.textDocuments)
+        if (isSight(document) && event.affectsConfiguration('hindsight.inputFile', document.uri))
+          runAgain(document)
     }),
   )
 

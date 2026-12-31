@@ -1911,7 +1911,11 @@ that bundles the core; it is never published from CI.
   remembers the document version it recorded, and lenses and commands use it only while the
   document still has that version (editing hides the lenses until the next save; "fresh" commands
   re-run first). Open in Studio passes the URL to `env.openExternal` as a string, because a `Uri`
-  would percent-encode the fragment's `=` and `&`.
+  would percent-encode the fragment's `=` and `&`. A program's input (SPEC §10.2) is the file
+  `hindsight.inputFile` names, relative to the program's folder; each result remembers the text it
+  read (Open in Studio sends it along), and saving that file or changing the setting drops the
+  result and records again. A file that cannot be read is said in the output channel and gives an
+  empty input.
 - **Build.** `scripts/build.mjs` bundles `src/glue/extension.ts` with esbuild into
   `dist/extension.js` (CommonJS, Node 20; only `vscode` and Node built-ins may stay external, else
   the build fails). `scripts/smoke.mjs` loads that bundle against `scripts/fake-vscode.mjs` and

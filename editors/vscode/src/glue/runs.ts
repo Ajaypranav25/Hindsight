@@ -3,6 +3,7 @@
  * aborted when a newer run starts or the document closes. Each result remembers the document
  * version it ran, so lenses and commands never use a run of text the document no longer holds.
  */
+import * as path from 'node:path'
 import * as vscode from 'vscode'
 import { type Analysis, analyze, type Problem } from '../analysis'
 import { type AbortFlag, RunScheduler } from '../run-scheduler'
@@ -11,15 +12,28 @@ import { RUN_DELAY_MS, stepBudget } from '../view'
 export interface RunResult {
   /** The document version the run recorded. */
   readonly version: number
+  /** The text the program was given to read. */
+  readonly input: string
   readonly analysis: Exclude<Analysis, { kind: 'aborted' }>
 }
 
 interface JobResult {
   readonly version: number
+  readonly input: string
   readonly analysis: Analysis
 }
 
 const key = (document: vscode.TextDocument) => document.uri.toString()
+
+/** The file `hindsight.inputFile` names for `document`; null when the setting is empty. */
+export function inputFileOf(document: vscode.TextDocument): vscode.Uri | null {
+  const settings = vscode.workspace.getConfiguration('hindsight', document.uri)
+  const file = settings.get<string>('inputFile', '').trim()
+  if (file === '') return null
+  if (!path.isAbsolute(file)) return vscode.Uri.joinPath(document.uri, '..', file)
+  // An absolute path is on the machine the program's file is on (a remote one included).
+  return document.uri.with({ path: vscode.Uri.file(file).path })
+}
 
 function toDiagnostic(problem: Problem): vscode.Diagnostic {
   const range = new vscode.Range(
@@ -108,13 +122,28 @@ export class Runs implements vscode.Disposable {
     const version = document.version
     const settings = vscode.workspace.getConfiguration('hindsight', document.uri)
     const maxSteps = stepBudget(settings.get('maxSteps'))
-    return { version, analysis: await analyze(document.getText(), { maxSteps, signal }) }
+    const source = document.getText()
+    const input = await this.inputOf(document)
+    return { version, input, analysis: await analyze(source, { maxSteps, input, signal }) }
+  }
+
+  /** What `document`'s program reads; '' (with a line in the log) when its file cannot be read. */
+  private async inputOf(document: vscode.TextDocument): Promise<string> {
+    const file = inputFileOf(document)
+    if (file === null) return ''
+    try {
+      return new TextDecoder().decode(await vscode.workspace.fs.readFile(file))
+    } catch {
+      const name = vscode.workspace.asRelativePath(document.uri)
+      this.log(`[${name}] cannot read hindsight.inputFile (${file.fsPath}): the run gets no input`)
+      return ''
+    }
   }
 
   private store(document: vscode.TextDocument, result: JobResult): RunResult | null {
     const { analysis } = result
     if (analysis.kind === 'aborted' || document.isClosed) return null
-    const stored: RunResult = { version: result.version, analysis }
+    const stored: RunResult = { version: result.version, input: result.input, analysis }
     this.results.set(key(document), stored)
     this.diagnostics.set(document.uri, analysis.problems.map(toDiagnostic))
     this.changed.fire(document.uri)

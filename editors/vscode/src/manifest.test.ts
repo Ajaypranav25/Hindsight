@@ -95,6 +95,7 @@ describe('package.json', () => {
     expect(properties['hindsight.studioUrl']!.default).toBe(APP_LINK_BASE)
     expect(properties['hindsight.runOnSave']!.default).toBe(true)
     expect(properties['hindsight.codeLens']!.default).toBe(true)
+    expect(properties['hindsight.inputFile']).toMatchObject({ default: '', scope: 'resource' })
   })
 })
 

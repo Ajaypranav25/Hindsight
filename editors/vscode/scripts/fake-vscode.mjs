@@ -1,6 +1,8 @@
 // A small stand-in for the `vscode` module: enough of the API for scripts/smoke.mjs to load the
 // bundled extension in plain Node, drive it like an editor would and observe what it draws.
 
+import { posix } from 'node:path'
+
 export class Position {
   constructor(line, character) {
     this.line = line
@@ -26,6 +28,15 @@ export class Uri {
   }
   static file(path) {
     return new Uri(path)
+  }
+  static joinPath(uri, ...segments) {
+    return new Uri(posix.join(uri.path, ...segments))
+  }
+  with({ path }) {
+    return new Uri(path)
+  }
+  get fsPath() {
+    return this.path
   }
   toString() {
     return `file://${this.path}`
@@ -83,6 +94,8 @@ export const observed = {
   messages: [],
   opened: [],
   output: [],
+  /** Files on disk: path to text. */
+  files: new Map(),
   handlers: new Map(),
   settings: new Map(),
   decorationTypes: [],
@@ -142,6 +155,12 @@ export const workspace = {
     get: (name, fallback) => (observed.settings.has(name) ? observed.settings.get(name) : fallback),
   }),
   asRelativePath: (uri) => uri.path,
+  fs: {
+    readFile: async (uri) => {
+      if (!observed.files.has(uri.path)) throw new Error(`no file ${uri}`)
+      return new TextEncoder().encode(observed.files.get(uri.path))
+    },
+  },
   onDidOpenTextDocument: on('open'),
   onDidSaveTextDocument: on('save'),
   onDidCloseTextDocument: on('close'),
