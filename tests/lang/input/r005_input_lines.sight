@@ -1,0 +1,1 @@
+input_lines(3) // expect runtime error R005: 'input_lines' expects 0 arguments but got 1

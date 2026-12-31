@@ -1,5 +1,6 @@
 /** The conformance corpus annotation parser and checker (docs/ARCHITECTURE.md §10.2). */
 export {
+  annotatedInput,
   parseAnnotation,
   parseAnnotations,
   splitAnnotations,

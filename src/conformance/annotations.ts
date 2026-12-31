@@ -60,6 +60,22 @@ export function parseAnnotations(source: string): Annotation[] {
   return annotations
 }
 
+const INPUT_LINE = /^[ \t]*\/\/ input:(?: (.*))?$/
+
+/**
+ * The input a file gives its own run (SPEC §10.2): one line for every line of the file that holds
+ * only `// input:[ TEXT]`, in file order; '' when there are none. TEXT is kept as written.
+ */
+export function annotatedInput(source: string): string {
+  const lines = new LineIndex(source)
+  let input = ''
+  for (let line = 1; line <= lines.lineCount; line++) {
+    const match = INPUT_LINE.exec(lines.lineText(line))
+    if (match !== null) input += `${match[1] ?? ''}\n`
+  }
+  return input
+}
+
 /** Each occurrence of `// expect` starts an annotation that runs to the next one or the line end. */
 export function splitAnnotations(lineText: string): string[] {
   const parts: string[] = []

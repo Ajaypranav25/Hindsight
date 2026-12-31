@@ -1,0 +1,13 @@
+// input: one
+// input: two
+// input: three
+fn reader(name) {
+  let line = input()
+  yield()
+  "{name}: {line}"
+}
+let a = spawn(reader, "a")
+let b = spawn(reader, "b")
+print(wait(a)) // expect: a: one
+print(wait(b)) // expect: b: two
+print(input()) // expect: three

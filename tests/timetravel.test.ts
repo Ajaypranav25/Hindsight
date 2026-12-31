@@ -17,6 +17,7 @@ import {
   record,
   run,
 } from '../src/core/index'
+import { annotatedInput } from '../src/conformance/annotations'
 import { buildStateView } from '../src/core/inspector'
 import { ProtoTable } from '../src/core/inspector-location'
 import { getLibrary } from '../src/core/library'
@@ -33,16 +34,18 @@ interface Subject {
   readonly name: string
   readonly program: Program
   readonly recording: Recording
+  /** The run's input (SPEC §10.2), which a fresh VM must be given too. */
+  readonly input: string
 }
 
-function freshVM(program: Program): VM {
+function freshVM(program: Program, input: string): VM {
   const library = getLibrary()
-  return createVM(program, { builtins: library.builtins, libraryProtos: library.protos })
+  return createVM(program, { builtins: library.builtins, libraryProtos: library.protos, input })
 }
 
 /** The view the inspector builds on a fresh VM run to `t`, with the recording's metadata. */
-function referenceView({ program, recording }: Subject, t: number): StateView {
-  const vm = freshVM(program)
+function referenceView({ program, recording, input }: Subject, t: number): StateView {
+  const vm = freshVM(program, input)
   vm.runUntil(t)
   const outcome = recording.outcome
   return buildStateView(
@@ -69,12 +72,14 @@ function corpusSubjects(): Subject[] {
     .sort()
   const subjects: Subject[] = []
   for (const file of files) {
-    const compiled = compile(readFileSync(join(CORPUS_DIR, file), 'utf8'))
+    const source = readFileSync(join(CORPUS_DIR, file), 'utf8')
+    const input = annotatedInput(source)
+    const compiled = compile(source)
     if (!compiled.ok) continue
-    const fast = run(compiled.program, { maxSteps: CORPUS_STEP_LIMIT })
+    const fast = run(compiled.program, { maxSteps: CORPUS_STEP_LIMIT, input })
     if (fast.outcome.kind === 'step-limit') continue
-    const recording = record(compiled.program, { maxSteps: CORPUS_STEP_LIMIT })
-    subjects.push({ name: file, program: compiled.program, recording })
+    const recording = record(compiled.program, { maxSteps: CORPUS_STEP_LIMIT, input })
+    subjects.push({ name: file, program: compiled.program, recording, input })
   }
   return subjects
 }
@@ -83,7 +88,7 @@ function subjectOf(source: string, snapshotBudget?: number): Subject {
   const compiled = compile(source)
   if (!compiled.ok) throw new Error(`compile failed: ${JSON.stringify(compiled.diagnostics)}`)
   const recording = record(compiled.program, { snapshotBudget })
-  return { name: 'generated', program: compiled.program, recording }
+  return { name: 'generated', program: compiled.program, recording, input: '' }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -183,12 +188,12 @@ function checkMoment(subject: Subject, t: number): void {
 }
 
 /** `restore(snapshot())` then `k` steps equals `k` steps on the original VM. */
-function checkRestore(program: Program, at: number, k: number): void {
-  const original = freshVM(program)
+function checkRestore({ program, input }: Subject, at: number, k: number): void {
+  const original = freshVM(program, input)
   original.runUntil(at)
   const snapshot = original.snapshot()
   original.runUntil(at + k)
-  const restored = freshVM(program)
+  const restored = freshVM(program, input)
   restored.restore(snapshot)
   restored.runUntil(at + k)
   expect(digest(restored)).toBe(digest(original))
@@ -209,7 +214,7 @@ describe('corpus programs (ARCHITECTURE §10.3)', () => {
     fc.assert(
       fc.property(fc.integer({ min: 0, max: n }), fc.integer({ min: 0, max: 50 }), (t, k) => {
         checkMoment(subject, t)
-        checkRestore(subject.program, t, k)
+        checkRestore(subject, t, k)
       }),
       {
         numRuns: 4,
@@ -291,7 +296,7 @@ describe('generated programs (ARCHITECTURE §10.3)', () => {
           for (const pick of picks) {
             const t = pick % (n + 1)
             checkMoment(subject, t)
-            checkRestore(subject.program, t, pick % 37)
+            checkRestore(subject, t, pick % 37)
           }
         },
       ),

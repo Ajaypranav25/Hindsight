@@ -1,0 +1,10 @@
+// input: 4
+// input: not a number
+// input: 8
+var total = 0
+var line = input()
+while line != nil {
+  total += num(line) or 0
+  line = input()
+}
+print(total) // expect: 12

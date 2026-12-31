@@ -1455,6 +1455,11 @@ other purpose (including inside strings).
 `// expect` is a malformed annotation and fails the file. `TEXT` and `HINT` have trailing whitespace
 removed; a bare `// expect:` expects an empty line.
 
+**Input.** A physical line that holds only `// input:[ TEXT]` (after any indentation) is one line of
+the run's input (SPEC §10.2), in file order, with `TEXT` kept as written; without any, the input is
+empty. The annotation is read by tests and by the studio's gallery, never by the language: to a
+running program it is a comment.
+
 **Output.** The actual lines are the output events' texts joined with `\n`, split on `\n`, each with
 trailing whitespace removed. The expected lines are all `expect:` annotations in file order, wherever
 they appear. The two sequences must be equal.
