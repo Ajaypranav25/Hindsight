@@ -573,6 +573,71 @@
   background: none;
 }
 
+/* --- guided tour ------------------------------------------------------------------------------ */
+
+.ch-hint-tour {
+  flex: none;
+}
+
+.ch-tour {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border: 1px solid var(--rule);
+  border-left: 2px solid var(--marker);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  color: var(--ink);
+}
+
+.ch-tour:focus {
+  outline: none;
+}
+
+.ch-tour:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+.ch-tour-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.ch-tour-title {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.ch-tour-title .ch-label {
+  margin-right: var(--space-1);
+}
+
+.ch-tour-text {
+  max-width: 72ch;
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 1.45;
+}
+
+.ch-tour-code {
+  font-family: var(--font-mono);
+  font-size: 0.95em;
+}
+
+.ch-tour-tools {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ch-help-tour > p {
+  margin: var(--space-1) 0 var(--space-2);
+}
+
 /* --- help dialog --------------------------------------------------------------------------- */
 
 .ch-backdrop {

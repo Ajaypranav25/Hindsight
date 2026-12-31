@@ -1538,7 +1538,18 @@ tabbed panels); the page may scroll vertically, never horizontally.
 
 - **Opens working**: the first load shows a gallery example already recorded, with the pen placed at
   an interesting moment, plus a one-line dismissible hint ("Drag the red pen to travel through
-  time · ⟲ shows where a value came from").
+  time · ⟲ shows where a value came from") with a button for the guided tour.
+- **Guided tour** (`state/tour.ts`, `chrome/Tour.tsx`): three things to do on the bug hunt, in this
+  order: rewind from the crash, ask where `total` came from (⟲), and try a what-if with the score
+  the loop skips. A card in the hint's place (fixed to the bottom of a phone's screen, where the
+  page scrolls) says what to do and, once the state shows it was done, what happened. The control in
+  question is outlined and scrolled into view, and the Variables panel opens for the last two steps.
+  Nothing is blocked: Next goes on at any time and puts the pen where the next step starts (the first
+  run of a line of the example, `tourMoment`), and "Put the pen back" returns there. The tour is
+  about one program: the user's own is kept as for any example, and another program or an edit ends
+  the tour. Finishing or closing it (its button, or Escape inside it) dismisses the hint for good;
+  the help dialog opens it again. It never starts by itself, so a shared link or the user's own
+  program is never replaced unasked.
 - **Run**: compiles and records with `recordAsync` (abortable; a new run aborts the old). While
   recording, the strip chart fills in left to right and the status shows the step count. Auto-run
   (default on) re-records 600 ms after the last edit when the program compiles; compile errors show
@@ -1772,7 +1783,7 @@ tabbed panels); the page may scroll vertically, never horizontally.
   freeze the tab too). If it is still set on page load (the last run froze or crashed the tab), the
   studio loads the program without running it and says "The last run did not finish. Press Run to
   try again."
-- **Help**: a dialog with the shortcuts and a one-page language cheat sheet.
+- **Help**: a dialog with a way into the guided tour, the shortcuts and a one-page language cheat sheet.
 
 ### 11.4 Visual identity
 
@@ -1817,7 +1828,7 @@ src/studio/
   panels/    CallStack.tsx · Variables.tsx · ValueTree.tsx · HeapGraph.tsx · Console.tsx ·
              ConsoleLine.tsx · ProgramInput.tsx · MakeItSo.tsx · RepairPreviews.tsx · History.tsx
   chrome/    Header.tsx · ExamplePicker.tsx · Settings.tsx · HelpDialog.tsx · Status.tsx ·
-             ContextMenu.tsx · Share.tsx
+             ContextMenu.tsx · Share.tsx · Tour.tsx
   desktop/   bridge.ts (the contract with the desktop app; hindsight:// links) · connect.ts (§13)
   insight/   ProfilePanel.tsx · profile-model.ts · flame-draw.ts · ContractsCard.tsx ·
              contracts-model.ts · contracts-state.ts · EditDiffStrip.tsx · compute.ts (the

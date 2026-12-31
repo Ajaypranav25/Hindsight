@@ -61,6 +61,7 @@ export function initialState(
     settings:
       storedSettings(readJson(storage, STORAGE_KEYS.settings, isObject)) ?? DEFAULT_SETTINGS,
     hintDismissed: storage.read(STORAGE_KEYS.hintDismissed) === 'true',
+    tour: null,
     notice: lastRunUnfinished(storage) ? { text: UNFINISHED_RUN_NOTICE, tone: 'error' } : null,
     originMark: null,
     previousSource: storage.read(STORAGE_KEYS.previousSource),

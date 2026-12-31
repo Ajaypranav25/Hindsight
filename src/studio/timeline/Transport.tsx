@@ -108,6 +108,7 @@ function TransportButton(props: { spec: ButtonSpec; disabled: boolean; actions: 
       aria-label={spec.label}
       title={`${spec.label} (${spec.shortcut})`}
       disabled={disabled}
+      data-tour-target={spec.id === 'over-back' ? 'rewind' : undefined}
       onClick={() => spec.run(actions)}
     >
       {spec.icon}

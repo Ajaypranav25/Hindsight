@@ -54,7 +54,9 @@ npm install
 npm run dev          # opens Hindsight Studio at http://localhost:5173
 ```
 
-The studio opens with a gallery program already recorded. Pick another from **Examples**: a bug hunt
+The studio opens with a gallery program already recorded. New here? **Take the tour** (under the
+editor, or in Help) finds a bug in three steps: rewind the run, ask where a value came from, and try
+a what-if. Then pick another from **Examples**: a bug hunt
 where the answer is one click away, a crash you can rewind out of, recursion that draws mountain
 ranges, closures, a breadth-first maze search, the Game of Life, a bug to find by answering
 questions, a what-if to fork, contracts that let the bug finder answer its own questions, a program
