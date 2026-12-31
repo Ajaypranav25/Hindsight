@@ -17,6 +17,7 @@ import type { Diagnostic } from '../../core/diagnostics'
 import type { Answer, MappedMoment, MomentPrecision, Strategy } from '../../core/index'
 import type { BugFinderState } from './bug-finder'
 import type { LabState, QueryMarks, SliceMark } from './lab'
+import type { TourState } from './tour'
 
 export type ThemeSetting = 'system' | 'light' | 'dark'
 
@@ -95,6 +96,8 @@ export interface StudioState {
   readonly playing: boolean
   readonly settings: Settings
   readonly hintDismissed: boolean
+  /** The guided tour, while it is open. */
+  readonly tour: TourState | null
   readonly notice: Notice | null
   /** Set by `jumpToOrigin`; any later seek, run or example load clears it. */
   readonly originMark: OriginMark | null
@@ -175,6 +178,12 @@ export interface StudioActions {
   setWatch(target: WriteTarget | null, label?: string): void
   updateSettings(patch: Partial<Settings>): void
   dismissHint(): void
+  /** Opens the bug hunt (keeping the user's own program) and the guided tour of it. */
+  startTour(): void
+  /** Goes on to the tour's next step, with the pen where it starts; after the last, ends the tour. */
+  nextTourStep(): void
+  /** Closes the tour; it and the first-time hint are not offered again. */
+  endTour(): void
   clearNotice(): void
   /** Shows a notice in the status line for the usual time (the desktop app's save errors). */
   showNotice(notice: Notice): void

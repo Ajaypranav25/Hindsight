@@ -25,6 +25,7 @@ function state(patch: Partial<StudioState> = {}): StudioState {
     playing: false,
     settings: DEFAULT_SETTINGS,
     hintDismissed: false,
+    tour: null,
     notice: null,
     originMark: null,
     previousSource: null,

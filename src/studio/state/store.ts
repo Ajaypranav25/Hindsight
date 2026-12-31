@@ -34,6 +34,7 @@ import {
 } from './previous-source'
 import { editRunOf, keptPlace, type KeptPlace } from './keep-place'
 import { KEPT_AFTER_TRACE_NOTICE, TraceFlow } from './trace'
+import { followTour, tourActions } from './tour'
 import { WhatIfFlow } from './what-if'
 import type {
   Engine,
@@ -97,6 +98,7 @@ export function createStudioStore(deps: StoreDeps, startup: Startup): StoreApi<S
     return { ...state, notice, ...controller.actions() }
   })
   store.subscribe(dropFinishedInterview(store))
+  store.subscribe(followTour(store))
   return store
 }
 
@@ -223,6 +225,7 @@ class Controller {
       leaveWhatIf: () => this.leaveWhatIf(),
       ...bugFinderActions(this.get, this.set),
       ...labActions(this.get, this.set),
+      ...tourActions(this.get, this.set),
     }
   }
 
