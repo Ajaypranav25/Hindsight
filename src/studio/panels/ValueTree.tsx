@@ -98,6 +98,7 @@ export function OriginButton(props: { readonly target: WriteTarget; readonly lab
       className="pn-act"
       aria-label={text}
       title={text}
+      data-origin-of={props.label}
       onClick={() => jumpToOrigin(props.target, props.label)}
     >
       ⟲

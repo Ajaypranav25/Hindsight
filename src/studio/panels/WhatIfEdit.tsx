@@ -85,6 +85,7 @@ export function WhatIfButton({
       aria-label={text}
       aria-disabled={disabled || undefined}
       title={text}
+      data-what-if-of={label}
       onClick={disabled ? undefined : onClick}
       {...{ [WHAT_IF_TRIGGER]: '' }}
     >

@@ -9,13 +9,13 @@ import './chrome.css'
 const FOCUSABLE =
   'button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])'
 
-/** A modal with every shortcut and a one-page language cheat sheet. */
-export function HelpDialog(props: { open: boolean; onClose: () => void }) {
+/** A modal with the guided tour, every shortcut and a one-page language cheat sheet. */
+export function HelpDialog(props: { open: boolean; onClose: () => void; onTour: () => void }) {
   if (!props.open) return null
-  return createPortal(<HelpContent onClose={props.onClose} />, document.body)
+  return createPortal(<HelpContent onClose={props.onClose} onTour={props.onTour} />, document.body)
 }
 
-function HelpContent(props: { onClose: () => void }) {
+function HelpContent(props: { onClose: () => void; onTour: () => void }) {
   const dialogRef = useRef<HTMLDivElement>(null)
   const apple = useApplePlatform()
 
@@ -60,6 +60,17 @@ function HelpContent(props: { onClose: () => void }) {
           </button>
         </header>
         <div className="ch-dialog-body" tabIndex={0}>
+          <section className="ch-help-tour" aria-labelledby="ch-help-tour">
+            <h3 id="ch-help-tour" className="ch-label">
+              New here?
+            </h3>
+            <p>
+              Find a bug in three steps: rewind a run, ask where a value came from, try a what-if.
+            </p>
+            <button type="button" className="ch-button ch-button-small" onClick={props.onTour}>
+              Take the tour
+            </button>
+          </section>
           <section aria-labelledby="ch-help-keys">
             <h3 id="ch-help-keys" className="ch-label">
               Keyboard

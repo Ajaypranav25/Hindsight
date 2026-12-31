@@ -14,7 +14,7 @@ import './chrome.css'
 /** The instrument's top bar: wordmark, examples, Run, status, sharing, settings and help. */
 export function Header(props: { examples?: readonly Example[] }) {
   const recording = useStudio((s) => s.status.kind === 'recording')
-  const { run } = useStudioActions()
+  const { run, startTour } = useStudioActions()
   const runLabel = useRunLabel()
   const [helpOpen, setHelpOpen] = useState(false)
 
@@ -54,7 +54,14 @@ export function Header(props: { examples?: readonly Example[] }) {
           <HelpIcon />
         </button>
       </div>
-      <HelpDialog open={helpOpen} onClose={() => setHelpOpen(false)} />
+      <HelpDialog
+        open={helpOpen}
+        onClose={() => setHelpOpen(false)}
+        onTour={() => {
+          setHelpOpen(false)
+          startTour()
+        }}
+      />
     </header>
   )
 }
