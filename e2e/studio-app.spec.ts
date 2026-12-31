@@ -164,4 +164,13 @@ test('the input box feeds the program, from the keyboard and from a file', async
   await expect(box).toHaveValue('ada\ngrace\nlinus\n')
   await expect(outputLines(page)).toHaveCount(3)
   await expect(outputLines(page).first()).toContainText('got ada')
+
+  // Act, Assert: another program comes with its own input, and this one comes back with its text.
+  await loadExample(page, 'Reading input')
+  await expect(box).toHaveValue(/^Corner shop\n/)
+  await expect(outputLines(page).last()).toContainText('Corner shop sold 5.8 in all')
+  await page.getByRole('button', { name: /Examples/ }).click()
+  await page.getByRole('menuitem', { name: /^Your previous program/ }).click()
+  await expect(box).toHaveValue('ada\ngrace\nlinus\n')
+  await expect(outputLines(page).first()).toContainText('got ada')
 })

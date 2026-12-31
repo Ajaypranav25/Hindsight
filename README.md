@@ -57,7 +57,8 @@ npm run dev          # opens Hindsight Studio at http://localhost:5173
 The studio opens with a gallery program already recorded. Pick another from **Examples**: a bug hunt
 where the answer is one click away, a crash you can rewind out of, recursion that draws mountain
 ranges, closures, a breadth-first maze search, the Game of Life, a bug to find by answering
-questions, a what-if to fork, contracts that let the bug finder answer its own questions, and more.
+questions, a what-if to fork, contracts that let the bug finder answer its own questions, a program
+that reads its input, and more.
 
 ## A taste of the language
 
