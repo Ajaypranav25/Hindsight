@@ -1,6 +1,6 @@
 /**
  * `.sighttrace` files (ARCHITECTURE §7.15): a recorded moment as a file. The file holds the program
- * and everything needed to record it again (seed, step limit, the what-if edits), the pen, and a
+ * and everything needed to record it again (seed, input, step limit, the what-if edits), the pen, and a
  * fingerprint of the run, never the trace itself: the VM is deterministic, so opening a file
  * re-records it and checks the fingerprint (see `trace-open.ts`).
  *
@@ -172,6 +172,8 @@ function bundleJson(bundle: TraceBundle): unknown {
     seed: bundle.seed,
     // Written only for the random policy, so round-robin files read as before tasks existed.
     ...(bundle.schedule === undefined ? {} : { schedule: bundle.schedule }),
+    // Written only when there is one, so files of programs that read nothing look as they always did.
+    ...(bundle.input === undefined ? {} : { input: bundle.input }),
     maxSteps: bundle.maxSteps,
     edits: bundle.edits.map((timed) => ({
       time: timed.time,

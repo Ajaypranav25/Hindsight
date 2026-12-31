@@ -294,6 +294,7 @@ export function* repairSearch(
     seed: core?.seed,
     // Mutants interleave their tasks like the original run (SPEC §10.6).
     schedule: core?.taskSchedule,
+    input: core?.input,
     // A mutant that loops for ever must stop soon.
     maxSteps: Math.max(recording.length * 4, recording.length + 50_000),
   }

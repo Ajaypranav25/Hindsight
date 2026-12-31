@@ -389,6 +389,11 @@ export function recordingCore(recording: Recording): RecordingCore | null {
   return recording instanceof RecordedRun ? recording.core : null
 }
 
+/** The input a recording was made with (SPEC §10.2); '' for none and for foreign recordings. */
+export function runInput(recording: Recording): string {
+  return recordingCore(recording)?.input ?? ''
+}
+
 /** What core tools that replay a recording need (scans, slices, queries); null for foreign ones. */
 export interface ReplayAccess {
   readonly core: RecordingCore

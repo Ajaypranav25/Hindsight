@@ -118,6 +118,7 @@ export type {
   TemplateKind,
 } from './infer'
 export { clauseTexts, insertContracts, withContracts } from './infer'
+export { runInput } from './recorder'
 export * from './trace-file'
 export type { StepWindow, TraceCheckpoints, TraceFingerprint } from './trace-hash'
 export { fingerprintRecording } from './trace-hash'

@@ -1066,7 +1066,9 @@ writes an uncompressed payload otherwise; `encodeTraceFileSync(bundle, gzip?)` a
 **Bundle** (`TraceBundle`): `format: 'hindsight-trace'`, `version: 1`, `hindsightVersion`, `title`
 (an example title or file name, or null), `source`, `seed`, `schedule` (optional: present only
 for the random policy, as `{policy: 'random', quantum, seed}`; absent means round-robin, which is
-what every file written before tasks existed means, so the format stays version 1), `maxSteps`
+what every file written before tasks existed means, so the format stays version 1), `input`
+(optional in the same way: the text the program read, SPEC §10.2, at most 1,000,000 characters;
+absent means none), `maxSteps`
 (the real run's step limit), `edits` (the what-if chain, oldest first, as `TimedEdit` fork requests, each on the run the
 previous one made), `forkMaxSteps`, `time` (the pen, in `0..length` of the final run), `outcome`
 (a summary: `finished`, `step-limit`, `aborted`, or `error` with code, message and 1-based line),
@@ -1080,7 +1082,7 @@ the outcome, written as
 differing checkpoint window, narrowed to one step when the stride is 1.
 
 **Opening.** `replayTrace(deps, bundle)` (and `replayTraceAsync`, in slices, abortable) compiles
-the source, records it with the saved seed, schedule and step limit, re-applies the edits with `fork` (under
+the source, records it with the saved seed, schedule, input and step limit, re-applies the edits with `fork` (under
 `forkMaxSteps`) and verifies the final run: `{verified: true}`, or `{verified: false, message,
 firstDifference}` when another Hindsight version replays differently or an edit can no longer be
 applied. It takes `compile`/`record` as dependencies (as `repairSearch` does) so the studio passes

@@ -7,6 +7,7 @@ import type { EditValue, ScheduleOptions, TimedEdit, WriteTarget } from './api-t
 import { MAX_QUANTUM } from './tasks-info'
 import {
   MAX_TRACE_EDITS,
+  MAX_TRACE_INPUT_LENGTH,
   MAX_TRACE_PAYLOAD_BYTES,
   MAX_TRACE_SOURCE_LENGTH,
   MAX_TRACE_STEPS,
@@ -226,6 +227,8 @@ export function validateBundle(value: unknown): TraceBundle | string {
       Number.MAX_SAFE_INTEGER,
     )
     const taskSchedule = schedule(own(fields, 'schedule'))
+    const input = own(fields, 'input')
+    const inputText = input === undefined ? '' : text(input, 'input', MAX_TRACE_INPUT_LENGTH)
     const maxSteps = integer(own(fields, 'maxSteps'), 'maxSteps', 1, MAX_TRACE_STEPS)
     const length = integer(own(fields, 'length'), 'length', 0, MAX_TRACE_STEPS)
     const chain = edits(own(fields, 'edits'))
@@ -249,6 +252,7 @@ export function validateBundle(value: unknown): TraceBundle | string {
       source,
       seed,
       ...(taskSchedule === undefined ? {} : { schedule: taskSchedule }),
+      ...(inputText === '' ? {} : { input: inputText }),
       maxSteps,
       edits: chain,
       forkMaxSteps,
